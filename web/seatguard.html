@@ -476,8 +476,10 @@
       </a>
       <nav aria-label="Primary navigation">
         <ul class="nav-links">
-          <li><a href="/seatguard.html" aria-current="page">SeatGuard</a></li>
-          <li><a href="/seatguard-privacy.html">Privacy Policy</a></li>
+          <li><a href="/seatguard.html" aria-current="page">Overview &amp; Docs</a></li>
+          <li><a href="#documentation">Setup Guide</a></li>
+          <li><a href="/seatguard-privacy.html">Privacy</a></li>
+          <li><a href="/seatguard-terms.html">Terms</a></li>
           <li><a href="/">ShipGuard CLI</a></li>
         </ul>
       </nav>
@@ -500,11 +502,14 @@
       <div class="cta-row">
         <a
           class="btn btn-primary"
-          href="https://developer.atlassian.com/console/install/2553dae2-93bf-49a5-8981-5c2300e19e54?signature=AYABeOpug582qCAunZGUPvnEepEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBSr1mZUhX0spSofVQTPUDdAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDN%2FBS0PPNiPWoLT%2BgwIBEIA7stxK%2Bi8pL0YNmL00V1N6X%2FyJdzi8rVC9yrRHTSXevbyrYT6Nep7Ja6yvIsg3BXD1ipS6VfZ4%2Bl3NCIcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFYz6dBf4Aj%2FqB8JDgrskn7AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMOeptxHXWxB8GspU%2FAgEQgDvgIyVp%2F7TTeIt2kQK%2FeJWHCixBeNT0vFVnU9YTJxFCz7trJXjvAfRUi8XvSaagNga4rejQIpl8Q1izoQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbsjvlSusP9kpcSMHnllbdYAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxFygeEZYRIl%2FPgpq0CARCAOwgehUgbYIxbvL7gmX2Bh0aOPrsWRRCefNpTLl4q32aENYeDNOfw23AErtNq5xQxkmIrEzab9jcKIc0CAgAAAAAMAAAQAAAAAAAAAAAAAAAAAL7Rw8snjeL%2Fq81g76Q9N%2B7%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJgGOl%2FjKSPkkbpUMt4vEVNkM%2FdyUdUNK5XlU9qn%2BxjejI9FMHSjFPXgRbS2Og44lW1hpIs2U9ij7ANFcpRm0jbgFk%3D&product=jira"
+          href="https://marketplace.atlassian.com/apps/2240243391"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Install Public Beta on Jira Cloud
+          View on Atlassian Marketplace
+        </a>
+        <a class="btn btn-secondary" href="#documentation">
+          Read Admin Documentation
         </a>
         <a class="btn btn-secondary" href="/seatguard-privacy.html">
           Zero-Egress Privacy Policy
@@ -512,7 +517,7 @@
       </div>
 
       <p class="hero-meta">
-        Free during Public Beta &middot; Read-only Jira scopes &middot; Stored exclusively inside Atlassian Forge KVS
+        Free up to 10 Jira users &middot; 30-day free Marketplace evaluation &middot; Read-only Jira scopes &middot; Zero PII stored in Forge KVS
       </p>
     </section>
 
@@ -614,50 +619,98 @@
       </div>
     </section>
 
+    <section id="documentation" aria-labelledby="docs-heading">
+      <div class="section-head">
+        <p class="section-eyebrow">Admin Documentation</p>
+        <h2 id="docs-heading">Installation, usage, and support guide</h2>
+        <p class="section-lead">
+          SeatGuard requires zero API keys, zero external configuration, and zero write permissions.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="card">
+          <div class="card-kicker">Step 1 &middot; Install</div>
+          <h3>Install from Atlassian Marketplace</h3>
+          <ul class="card-list">
+            <li>Open <strong>Jira Settings &rarr; Apps &rarr; Find new apps</strong> and install <strong>SeatGuard for Jira Cloud</strong>.</li>
+            <li>Approve the three minimal read-only scopes: <code class="code-inline">read:jira-user</code>, <code class="code-inline">read:jira-work</code>, and <code class="code-inline">storage:app</code>.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">Step 2 &middot; Run Audit</div>
+          <h3>Open Jira Admin Settings &rarr; Apps</h3>
+          <ul class="card-list">
+            <li>Select <strong>SeatGuard &mdash; Seat &amp; License Auditor</strong> in the Jira Admin Settings sidebar.</li>
+            <li>Choose an inactivity window (30, 60, or 90 days), select your Jira plan rate, keep <strong>Exclude service/bot accounts</strong> enabled, and click <strong>Run Seat Audit</strong>.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">Step 3 &middot; Export &amp; Review</div>
+          <h3>Inspect tabs and copy CSV reports</h3>
+          <ul class="card-list">
+            <li>Review <strong>Inactive Seats</strong>, <strong>Dormant Projects</strong>, and <strong>Custom Field Sprawl</strong> directly inside Jira.</li>
+            <li>Open the <strong>CSV Export</strong> tab and click <strong>Generate Sanitized CSV</strong> for formula-safe RFC 4180 reports. Confirm read-only viewers before revoking licenses in Atlassian Admin.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">Step 4 &middot; Uninstall &amp; Support</div>
+          <h3>Clean removal and SLA support</h3>
+          <ul class="card-list">
+            <li>SeatGuard caches only opaque <code class="code-inline">accountId</code> references and numeric summary metrics inside Atlassian Forge KVS; uninstalling removes access automatically.</li>
+            <li>Need help? Email <a href="mailto:randy@salars.net" style="color:var(--accent-hover);font-weight:600;">randy@salars.net</a> (1 business day standard response; 4 business hours for production issues).</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
     <section aria-labelledby="pricing-heading">
       <div class="section-head">
-        <p class="section-eyebrow">Pricing &amp; Public Beta</p>
-        <h2 id="pricing-heading">Free in Public Beta, predictable Marketplace pricing ahead</h2>
+        <p class="section-eyebrow">Atlassian Marketplace Pricing</p>
+        <h2 id="pricing-heading">Free for small teams, volume-tiered for growing Jira sites</h2>
         <p class="section-lead">
-          Install SeatGuard on your Jira Cloud site today during Public Beta at no cost.
+          Paid via Atlassian Marketplace with a built-in 30-day free evaluation and automatic volume discounts.
         </p>
       </div>
 
       <div class="pricing-grid">
         <article class="pricing-card beta-featured">
           <div>
-            <span class="pricing-tag">Available Now</span>
-            <h3>Public Beta</h3>
-            <div class="price-figure">$0 <span class="price-cadence">for all Jira Cloud sites</span></div>
+            <span class="pricing-tag">Small Teams &amp; Evaluation</span>
+            <h3>Free Tier &amp; 30-Day Trial</h3>
+            <div class="price-figure">$0 <span class="price-cadence">for up to 10 Jira users</span></div>
             <ul class="tier-list">
-              <li>Full inactive seat, dormant project, custom field sprawl, and CSV export features enabled.</li>
-              <li>Install directly via Atlassian Forge developer install link with read-only permissions.</li>
-              <li>Ideal for auditing upcoming Jira renewal headcount right now.</li>
+              <li>100% free forever for Jira Cloud sites up to 10 licensed users.</li>
+              <li>Full 30-day free Atlassian Marketplace evaluation for sites of any size.</li>
+              <li>All features included: inactive seats, bot exclusion, dormant projects, field sprawl, and safe CSV export.</li>
             </ul>
           </div>
           <a
             class="btn btn-primary"
-            href="https://developer.atlassian.com/console/install/2553dae2-93bf-49a5-8981-5c2300e19e54?signature=AYABeOpug582qCAunZGUPvnEepEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBSr1mZUhX0spSofVQTPUDdAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDN%2FBS0PPNiPWoLT%2BgwIBEIA7stxK%2Bi8pL0YNmL00V1N6X%2FyJdzi8rVC9yrRHTSXevbyrYT6Nep7Ja6yvIsg3BXD1ipS6VfZ4%2Bl3NCIcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFYz6dBf4Aj%2FqB8JDgrskn7AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMOeptxHXWxB8GspU%2FAgEQgDvgIyVp%2F7TTeIt2kQK%2FeJWHCixBeNT0vFVnU9YTJxFCz7trJXjvAfRUi8XvSaagNga4rejQIpl8Q1izoQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbsjvlSusP9kpcSMHnllbdYAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxFygeEZYRIl%2FPgpq0CARCAOwgehUgbYIxbvL7gmX2Bh0aOPrsWRRCefNpTLl4q32aENYeDNOfw23AErtNq5xQxkmIrEzab9jcKIc0CAgAAAAAMAAAQAAAAAAAAAAAAAAAAAL7Rw8snjeL%2Fq81g76Q9N%2B7%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJgGOl%2FjKSPkkbpUMt4vEVNkM%2FdyUdUNK5XlU9qn%2BxjejI9FMHSjFPXgRbS2Og44lW1hpIs2U9ij7ANFcpRm0jbgFk%3D&product=jira"
+            href="https://marketplace.atlassian.com/apps/2240243391"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Install Free Public Beta
+            View on Atlassian Marketplace
           </a>
         </article>
 
         <article class="pricing-card">
           <div>
-            <span class="pricing-tag">Planned Marketplace Tiers</span>
-            <h3>Atlassian Marketplace</h3>
-            <div class="price-figure">$1.00 <span class="price-cadence">/ seat / month</span></div>
+            <span class="pricing-tag">Paid via Atlassian</span>
+            <h3>Commercial Cloud Tiers</h3>
+            <div class="price-figure">$1.00 <span class="price-cadence">/ user / month (1&ndash;100 users)</span></div>
             <ul class="tier-list">
-              <li><strong>Free tier:</strong> Free for sites up to 25 active seats.</li>
-              <li><strong>Standard:</strong> $1.00 per seat per month, or $10 per seat per year.</li>
-              <li><strong>Enterprise cap:</strong> Capped at $199/month for enterprise sites.</li>
+              <li><strong>101&ndash;250 users:</strong> $0.85 per user per month.</li>
+              <li><strong>251&ndash;1,000 users:</strong> $0.65 per user per month.</li>
+              <li><strong>Enterprise volume tiers:</strong> Scales smoothly down to $0.07 per user per month for large Jira sites.</li>
             </ul>
           </div>
-          <a class="btn btn-secondary" href="/seatguard-privacy.html">
-            Review Security &amp; Privacy Policy
+          <a class="btn btn-secondary" href="/seatguard-terms.html">
+            Read Terms of Service &amp; EULA
           </a>
         </article>
       </div>
