@@ -1,4 +1,4 @@
-const DEFAULT_BOOKING_URL = "mailto:randy@salars.net?subject=ShipGuard%20Hardening%20Sprint%20Request";
+const DEFAULT_BOOKING_URL = "https://buy.stripe.com/9B6eVediA5ud4GMgCn2Fa05";
 
 function escapeHtml(value) {
   return String(value ?? "")

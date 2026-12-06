@@ -518,7 +518,7 @@
           <h2>Need this hardened in 48 hours?</h2>
           <p>Get a fixed-scope Supabase RLS, Stripe webhook, and Next.js production security cleanup, or run <code>npx git+https://github.com/randysalars/shipguard-cli.git scan .</code> locally in CI.</p>
         </div>
-        <a class="cta-link" data-booking-link href="mailto:randy@salars.net?subject=ShipGuard%20Hardening%20Sprint%20Request">Book 48h Hardening Sprint</a>
+        <a class="cta-link" data-booking-link="quick" href="https://buy.stripe.com/9B6eVediA5ud4GMgCn2Fa05" target="_blank" rel="noopener noreferrer">Book 48h Quick Rescue (50% Deposit)</a>
       </div>
     </section>
 
@@ -536,7 +536,7 @@
             <div class="pkg-price">$399 <span class="pkg-cadence">flat</span></div>
             <p class="pkg-desc">Emergency RLS lockdown for exposed tables, permissive policy patches, and a prioritized key rotation checklist in 48 hours.</p>
           </div>
-          <a class="pkg-cta" data-booking-link href="mailto:randy@salars.net?subject=ShipGuard%20Quick%20Rescue%20(%24399)">Book Quick Rescue (48h)</a>
+          <a class="pkg-cta" data-booking-link="quick" href="https://buy.stripe.com/9B6eVediA5ud4GMgCn2Fa05" target="_blank" rel="noopener noreferrer">Book Quick Rescue ($199.50 Deposit)</a>
         </article>
 
         <article class="pkg-card featured">
@@ -546,7 +546,7 @@
             <div class="pkg-price">$1,500 <span class="pkg-cadence">flat</span></div>
             <p class="pkg-desc">End-to-end Next.js, Supabase RLS, Stripe webhook signature hardening, secret cleanup, and automated CI gate setup in 7 days.</p>
           </div>
-          <a class="pkg-cta" data-booking-link href="mailto:randy@salars.net?subject=ShipGuard%20Production%20Hardening%20Sprint%20(%241%2C500)">Book 7d Hardening Sprint</a>
+          <a class="pkg-cta" data-booking-link="sprint" href="https://buy.stripe.com/3cI14o92kaOxb5a99V2Fa06" target="_blank" rel="noopener noreferrer">Book 7d Sprint ($750 Deposit)</a>
         </article>
 
         <article class="pkg-card">
@@ -556,7 +556,7 @@
             <div class="pkg-price">$450 <span class="pkg-cadence">/ mo</span></div>
             <p class="pkg-desc">Monthly SQL migration RLS reviews, dependency and lockfile audits, and priority security fixes as your product ships.</p>
           </div>
-          <a class="pkg-cta" data-booking-link href="mailto:randy@salars.net?subject=ShipGuard%20Care%20Retainer%20(%24450%2Fmo)">Start Care Retainer</a>
+          <a class="pkg-cta" data-booking-link="retainer" href="https://buy.stripe.com/dRmdRaguM5udflqdqb2Fa07" target="_blank" rel="noopener noreferrer">Start Care Retainer ($450/mo)</a>
         </article>
       </div>
     </section>
@@ -571,18 +571,19 @@
     (function () {
       "use strict";
 
-      // Swap this with your Stripe Payment Link or Contra profile URL anytime:
-      const BOOKING_URL = "mailto:randy@salars.net?subject=ShipGuard%20Hardening%20Sprint%20Request";
+      // Live Stripe Payment Links (50% deposits for sprints + monthly Care Retainer):
+      const BOOKING_URL = "https://buy.stripe.com/9B6eVediA5ud4GMgCn2Fa05";
+      const BOOKING_URLS = {
+        quick: BOOKING_URL,
+        sprint: "https://buy.stripe.com/3cI14o92kaOxb5a99V2Fa06",
+        retainer: "https://buy.stripe.com/dRmdRaguM5udflqdqb2Fa07"
+      };
 
       document.querySelectorAll("[data-booking-link]").forEach(function (link) {
-        const isHttp = /^https?:\/\//i.test(BOOKING_URL);
-        if (isHttp) {
-          link.href = BOOKING_URL;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-        } else if (!link.getAttribute("href") || !/^mailto:/i.test(link.getAttribute("href"))) {
-          link.href = BOOKING_URL;
-        }
+        const tier = link.getAttribute("data-booking-link");
+        link.href = (tier && BOOKING_URLS[tier]) ? BOOKING_URLS[tier] : BOOKING_URL;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
       });
 
       // --- Shared SQL RLS Analyzer (mirrors src/checks/sql-rls.js) ---
