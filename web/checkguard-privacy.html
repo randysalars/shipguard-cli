@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CheckGuard for Jira Cloud — Privacy Policy</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #0f172a; background: #f8fafc; }
+    h1, h2 { color: #0f172a; }
+    a { color: #0369a1; }
+    a:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; border-radius: 4px; }
+    .top-nav { margin-bottom: 1.25rem; }
+    .back-link { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; text-decoration: none; padding: 0.25rem 0; }
+    .back-link:hover { text-decoration: underline; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="top-nav" aria-label="Primary navigation">
+      <a class="back-link" href="/checkguard.html">&larr; Back to CheckGuard Overview</a>
+      &nbsp;&bull;&nbsp;
+      <a class="back-link" href="/checkguard-terms.html">Terms of Service</a>
+    </nav>
+    <span class="badge">Runs on Atlassian Forge &bull; Zero External Data Egress</span>
+    <h1>CheckGuard for Jira Cloud Privacy Policy</h1>
+  </header>
+  <p><strong>Effective Date:</strong> December 6, 2026 &bull; <strong>Vendor:</strong> Ranmon Inc (Salars) &bull; <strong>Contact:</strong> <a href="mailto:randy@salars.net">randy@salars.net</a></p>
+
+  <h2>1. Zero External Data Egress</h2>
+  <p>CheckGuard for Jira Cloud runs 100% natively on Atlassian Forge (<code>nodejs22.x</code>, <code>render: native</code>) with zero <code>permissions.external</code> entries in its app manifest. Your Jira issue keys, project settings, checklist items, Definition of Done statuses, templates, and exports never leave Atlassian Cloud.</p>
+
+  <h2>2. Least-Privilege Scopes &amp; Live Permission Verification</h2>
+  <p>The app requests only <code>read:jira-work</code> and <code>storage:app</code>. All Jira REST API calls execute in the authenticated user&rsquo;s context (<code>api.asUser()</code>), and every resolver verifies live Jira issue and project permissions before accessing or updating checklist data to prevent unauthorized cross-issue access.</p>
+
+  <h2>3. Zero PII Storage in Forge KVS &amp; Data Residency</h2>
+  <p>Zero personal data (PII) is stored in Forge Key-Value Storage (<code>@forge/kvs</code>). Data stored in Atlassian-hosted Forge KVS bound to your Jira Cloud site consists solely of checklist item text, checked and mandatory flags, sort order, reusable template definitions, and timestamps. CheckGuard never stores user names, email addresses, or personal account profiles. GitHub-Flavored Markdown and formula-safe RFC 4180 CSV exports are generated transiently in memory for the active user session. All stored app data resides within Atlassian Forge infrastructure and benefits from Atlassian&rsquo;s site data residency controls.</p>
+
+  <h2>4. GDPR / CCPA Non-Collection Posture &amp; Uninstall Lifecycle</h2>
+  <p>Because CheckGuard collects and stores zero PII and makes zero outbound network calls, no personal data is collected, sold, shared with third parties, or used to train AI models. Uninstalling CheckGuard from Jira Manage Apps immediately revokes app access, and stored app data in Forge KVS is removed in accordance with Atlassian Forge lifecycle policies.</p>
+
+  <h2>5. Support and Data Requests</h2>
+  <p>For privacy inquiries, security reports, or customer support, email <a href="mailto:randy@salars.net">randy@salars.net</a>.</p>
+</body>
+</html>

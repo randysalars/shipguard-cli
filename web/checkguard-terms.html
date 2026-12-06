@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CheckGuard for Jira Cloud — Terms of Service &amp; EULA</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #0f172a; background: #f8fafc; }
+    h1, h2 { color: #0f172a; }
+    a { color: #0369a1; }
+    a:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; border-radius: 4px; }
+    .top-nav { display: flex; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .nav-link { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; text-decoration: none; padding: 0.25rem 0; }
+    .nav-link:hover { text-decoration: underline; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="top-nav" aria-label="Primary navigation">
+      <a class="nav-link" href="/checkguard.html">&larr; Back to CheckGuard Overview</a>
+      <a class="nav-link" href="/checkguard-privacy.html">Privacy Policy</a>
+    </nav>
+    <span class="badge">Atlassian Marketplace End User License Agreement</span>
+    <h1>CheckGuard for Jira Cloud Terms of Service &amp; EULA</h1>
+  </header>
+  <p><strong>Effective Date:</strong> December 6, 2026 &bull; <strong>Vendor:</strong> Ranmon Inc (Salars) &bull; <strong>Contact:</strong> <a href="mailto:randy@salars.net">randy@salars.net</a></p>
+
+  <h2>1. Agreement Scope</h2>
+  <p>These Terms of Service and End User License Agreement (&ldquo;Agreement&rdquo;) govern your installation and use of <strong>CheckGuard for Jira Cloud</strong> (&ldquo;App&rdquo;) provided by Ranmon Inc (&ldquo;Vendor&rdquo;). This Agreement supplements the Atlassian Marketplace Terms of Use.</p>
+
+  <h2>2. License Grant</h2>
+  <p>Subject to an active free-tier entitlement, evaluation, or paid Atlassian Marketplace subscription, Vendor grants Customer a non-exclusive, non-transferable, revocable right to install and use the App solely on the authorized Jira Cloud site for internal issue checklists, Definition of Done (DoD) tracking, reusable project templates, and Markdown or CSV export.</p>
+
+  <h2>3. Zero-Egress Forge Operation</h2>
+  <p>The App runs natively inside Atlassian Forge (<code>nodejs22.x</code>, <code>render: native</code>) with minimal scopes (<code>read:jira-work</code> and <code>storage:app</code>) and zero external network egress. Every resolver verifies live Jira issue and project permissions in the user&rsquo;s context via <code>api.asUser()</code>. Customer administrators and project teams remain solely responsible for checklist content, template governance, and workflow transition decisions inside Jira.</p>
+
+  <h2>4. Billing, Trials, and Cancellation</h2>
+  <p>Paid subscriptions and evaluations distributed through the Atlassian Marketplace (Paid via Atlassian) are billed, renewed, and refunded in accordance with Atlassian Marketplace billing terms. Jira Cloud sites with up to 10 licensed users qualify for the free tier forever, and larger sites receive a 30-day free Marketplace evaluation.</p>
+
+  <h2>5. Support</h2>
+  <p>Technical support is available via email at <a href="mailto:randy@salars.net">randy@salars.net</a> with a target initial response of 1 business day for general inquiries and 4 business hours for production issues.</p>
+
+  <h2>6. Warranty Disclaimer &amp; Limitation of Liability</h2>
+  <p>The App is provided &ldquo;as is&rdquo; and &ldquo;as available.&rdquo; To the maximum extent permitted by law, Vendor disclaims implied warranties of merchantability, fitness for a particular purpose, and non-infringement. Vendor&rsquo;s aggregate liability arising out of this Agreement shall not exceed the total fees paid by Customer for the App during the twelve (12) months preceding the claim.</p>
+
+  <h2>7. Privacy</h2>
+  <p>Data handling practices are described in the <a href="/checkguard-privacy.html">CheckGuard Privacy Policy</a>. Because the App runs entirely within Atlassian Forge with zero external egress and stores zero personal data in Forge KVS, Customer Jira data remains within Atlassian Cloud.</p>
+</body>
+</html>
