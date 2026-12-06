@@ -1,4 +1,4 @@
-const DEFAULT_BOOKING_URL = "https://shipguard.dev/audit-booking";
+const DEFAULT_BOOKING_URL = "mailto:randy@salars.net?subject=ShipGuard%20Hardening%20Sprint%20Request";
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -13,7 +13,7 @@ function sanitizeHttpUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== "string") return DEFAULT_BOOKING_URL;
   try {
     const parsed = new URL(rawUrl.trim());
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+    if (parsed.protocol === "https:" || parsed.protocol === "http:" || parsed.protocol === "mailto:") {
       return parsed.toString();
     }
   } catch {

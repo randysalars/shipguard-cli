@@ -516,9 +516,9 @@
       <div class="cta-box">
         <div>
           <h2>Need this hardened in 48 hours?</h2>
-          <p>Get a fixed-scope Supabase RLS, Stripe webhook, and Next.js production security cleanup — or run <code>npx shipguard-cli scan .</code> locally in CI.</p>
+          <p>Get a fixed-scope Supabase RLS, Stripe webhook, and Next.js production security cleanup, or run <code>npx github:randysalars/shipguard-cli scan .</code> locally in CI.</p>
         </div>
-        <a class="cta-link" data-booking-link href="https://shipguard.dev/audit-booking" target="_blank" rel="noopener noreferrer">Book 48h Hardening Sprint</a>
+        <a class="cta-link" data-booking-link href="mailto:randy@salars.net?subject=ShipGuard%20Hardening%20Sprint%20Request">Book 48h Hardening Sprint</a>
       </div>
     </section>
 
@@ -536,7 +536,7 @@
             <div class="pkg-price">$399 <span class="pkg-cadence">flat</span></div>
             <p class="pkg-desc">Emergency RLS lockdown for exposed tables, permissive policy patches, and a prioritized key rotation checklist in 48 hours.</p>
           </div>
-          <a class="pkg-cta" data-booking-link href="https://shipguard.dev/audit-booking" target="_blank" rel="noopener noreferrer">Book Quick Rescue (48h)</a>
+          <a class="pkg-cta" data-booking-link href="mailto:randy@salars.net?subject=ShipGuard%20Quick%20Rescue%20(%24399)">Book Quick Rescue (48h)</a>
         </article>
 
         <article class="pkg-card featured">
@@ -546,7 +546,7 @@
             <div class="pkg-price">$1,500 <span class="pkg-cadence">flat</span></div>
             <p class="pkg-desc">End-to-end Next.js, Supabase RLS, Stripe webhook signature hardening, secret cleanup, and automated CI gate setup in 7 days.</p>
           </div>
-          <a class="pkg-cta" data-booking-link href="https://shipguard.dev/audit-booking" target="_blank" rel="noopener noreferrer">Book 7d Hardening Sprint</a>
+          <a class="pkg-cta" data-booking-link href="mailto:randy@salars.net?subject=ShipGuard%20Production%20Hardening%20Sprint%20(%241%2C500)">Book 7d Hardening Sprint</a>
         </article>
 
         <article class="pkg-card">
@@ -556,14 +556,14 @@
             <div class="pkg-price">$450 <span class="pkg-cadence">/ mo</span></div>
             <p class="pkg-desc">Monthly SQL migration RLS reviews, dependency and lockfile audits, and priority security fixes as your product ships.</p>
           </div>
-          <a class="pkg-cta" data-booking-link href="https://shipguard.dev/audit-booking" target="_blank" rel="noopener noreferrer">Start Care Retainer</a>
+          <a class="pkg-cta" data-booking-link href="mailto:randy@salars.net?subject=ShipGuard%20Care%20Retainer%20(%24450%2Fmo)">Start Care Retainer</a>
         </article>
       </div>
     </section>
 
     <footer class="trust-footer">
       <span>Cloudflare Pages serves <code>CSP: connect-src 'none'</code> so your browser blocks all network egress.</span>
-      <span>Full-repo scan in CI: <code>npx shipguard-cli scan .</code></span>
+      <span>Full-repo scan in CI: <code>npx github:randysalars/shipguard-cli scan .</code></span>
     </footer>
   </main>
 
@@ -571,13 +571,18 @@
     (function () {
       "use strict";
 
-      // Replace this placeholder with your live Stripe Payment Link or Contra profile URL before deploying:
-      const BOOKING_URL = "https://shipguard.dev/audit-booking";
+      // Swap this with your Stripe Payment Link or Contra profile URL anytime:
+      const BOOKING_URL = "mailto:randy@salars.net?subject=ShipGuard%20Hardening%20Sprint%20Request";
 
       document.querySelectorAll("[data-booking-link]").forEach(function (link) {
-        link.href = BOOKING_URL;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
+        const isHttp = /^https?:\/\//i.test(BOOKING_URL);
+        if (isHttp) {
+          link.href = BOOKING_URL;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+        } else if (!link.getAttribute("href") || !/^mailto:/i.test(link.getAttribute("href"))) {
+          link.href = BOOKING_URL;
+        }
       });
 
       // --- Shared SQL RLS Analyzer (mirrors src/checks/sql-rls.js) ---
