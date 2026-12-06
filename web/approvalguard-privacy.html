@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ApprovalGuard for Confluence Cloud — Privacy Policy</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #0f172a; background: #f8fafc; }
+    h1, h2 { color: #0f172a; }
+    a { color: #0369a1; }
+    a:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; border-radius: 4px; }
+    .top-nav { margin-bottom: 1.25rem; }
+    .back-link { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; text-decoration: none; padding: 0.25rem 0; }
+    .back-link:hover { text-decoration: underline; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="top-nav" aria-label="Primary navigation">
+      <a class="back-link" href="/approvalguard.html">&larr; Back to ApprovalGuard Overview</a>
+      &nbsp;&bull;&nbsp;
+      <a class="back-link" href="/approvalguard-terms.html">Terms of Service</a>
+    </nav>
+    <span class="badge">Runs on Atlassian Forge &bull; Zero External Data Egress</span>
+    <h1>ApprovalGuard for Confluence Cloud Privacy Policy</h1>
+  </header>
+  <p><strong>Effective Date:</strong> December 6, 2026 &bull; <strong>Vendor:</strong> Ranmon Inc (Salars) &bull; <strong>Contact:</strong> <a href="mailto:randy@salars.net">randy@salars.net</a></p>
+
+  <h2>1. Zero External Data Egress</h2>
+  <p>ApprovalGuard for Confluence Cloud runs 100% natively on Atlassian Forge (<code>nodejs22.x</code>, <code>render: native</code>) with zero <code>permissions.external</code> entries in its app manifest. Your Confluence page metadata, space keys, approval stamps, review cycles, audit logs, and compliance exports never leave Atlassian Cloud.</p>
+
+  <h2>2. Read-Only Confluence Scopes &amp; Actor Identity</h2>
+  <p>The app requests only <code>read:page:confluence</code>, <code>read:space:confluence</code>, and <code>storage:app</code>. All Confluence REST API calls execute strictly in the authenticated user&rsquo;s context via <code>api.asUser()</code>, every resolver performs live page and space access verification before returning or recording approval state, and actor identity for audit entries is derived exclusively from Atlassian Forge <code>context.accountId</code>.</p>
+
+  <h2>3. Zero PII &amp; Zero Page Bodies in Forge KVS &amp; Data Residency</h2>
+  <p>ApprovalGuard maintains an opaque <code>accountId</code>-only audit trail in Atlassian-hosted Forge Key-Value Storage (<code>@forge/kvs</code>) bound to your Confluence Cloud site. Stored records consist solely of opaque Atlassian <code>accountId</code> strings, Confluence page and space IDs, page version integers, approval statuses, review cycle dates, and sanitized audit notes. ApprovalGuard never stores user names, email addresses, personal account profiles, or Confluence page bodies. Markdown compliance certificates and formula-safe RFC 4180 CSV exports are generated transiently in memory for the active user session. All stored app data resides within Atlassian Forge infrastructure and follows Atlassian&rsquo;s site data residency controls.</p>
+
+  <h2>4. GDPR / CCPA Non-Collection Posture &amp; Uninstall Lifecycle</h2>
+  <p>Because ApprovalGuard stores no user names, emails, or page bodies, operates with an opaque <code>accountId</code>-only audit log, and makes zero outbound network calls, no personal contact data or wiki body content is collected, sold, shared with third parties, or used to train AI models. Uninstalling ApprovalGuard from Confluence Manage Apps immediately revokes app access, and stored app data in Forge KVS is removed in accordance with Atlassian Forge lifecycle policies.</p>
+
+  <h2>5. Support and Data Requests</h2>
+  <p>For privacy inquiries, security reports, or customer support, email <a href="mailto:randy@salars.net">randy@salars.net</a>.</p>
+</body>
+</html>

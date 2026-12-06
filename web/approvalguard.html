@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ApprovalGuard for Confluence Cloud — SOP &amp; Compliance Approval Stamp</title>
+  <meta name="description" content="Version-bound Confluence Cloud SOP and policy approval stamps, 90/180/365-day review expiry tracking, Space Compliance Register, and immutable audit trails with Markdown certificates and formula-safe CSV export. Runs 100% natively on Atlassian Forge with zero external data egress and zero PII." />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --good: #22c55e;
+      --good-text: #86efac;
+      --good-bg: rgba(34, 197, 94, 0.14);
+      --good-border: rgba(34, 197, 94, 0.35);
+      --warn-text: #fcd34d;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.4);
+    }
+    * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a {
+      color: var(--accent-hover);
+    }
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0.75rem;
+      z-index: 100;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 800;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      left: 1rem;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Top Navigation */
+    .site-header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.92);
+    }
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      padding: 0.9rem 1.25rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-links a:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .nav-links a[aria-current="page"] {
+      background: var(--surface-2);
+      color: var(--accent-hover);
+      border: 1px solid var(--border);
+    }
+
+    /* Main Layout */
+    main {
+      padding: 2.5rem 1.25rem 3.5rem;
+    }
+    section {
+      margin-bottom: 3rem;
+    }
+    section:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.06), rgba(17, 24, 39, 0.9) 65%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.25rem 2rem;
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--good-bg);
+      color: var(--good-text);
+      border: 1px solid var(--good-border);
+      border-radius: 999px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1.1rem;
+    }
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--good);
+      flex-shrink: 0;
+    }
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.9rem, 4vw, 2.75rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+    .hero-subtitle {
+      margin: 0 0 1.65rem;
+      color: var(--text-soft);
+      font-size: clamp(1rem, 1.5vw, 1.125rem);
+      max-width: 720px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 46px;
+      padding: 0.75rem 1.35rem;
+      border-radius: 8px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 800;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: #334155;
+    }
+    .hero-meta {
+      margin: 1.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    /* Section Headings */
+    .section-head {
+      margin-bottom: 1.25rem;
+    }
+    .section-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-hover);
+      margin: 0 0 0.35rem;
+    }
+    h2 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.35rem, 2.5vw, 1.7rem);
+      letter-spacing: -0.015em;
+    }
+    .section-lead {
+      margin: 0;
+      color: var(--muted);
+      max-width: 700px;
+      font-size: 0.96rem;
+    }
+
+    /* 4-Card Feature Grid */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .card-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-hover);
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 1.12rem;
+      line-height: 1.3;
+    }
+    .card p {
+      margin: 0;
+      color: var(--text-soft);
+      font-size: 0.93rem;
+    }
+    .card-list {
+      margin: 0.25rem 0 0;
+      padding-left: 1.15rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    /* Security & Architecture Proof */
+    .proof-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .proof-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .proof-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+    }
+    .proof-item h3 {
+      margin: 0 0 0.4rem;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+    .proof-item p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-soft);
+    }
+    .code-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      background: var(--surface-2);
+      color: var(--accent-hover);
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+    .caveat-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      color: var(--text-soft);
+      font-size: 0.9rem;
+    }
+    .caveat-title {
+      display: block;
+      color: var(--warn-text);
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .pricing-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.45rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .pricing-card.beta-featured {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.09), var(--surface));
+    }
+    .pricing-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--good-text);
+      margin-bottom: 0.4rem;
+    }
+    .pricing-card:not(.beta-featured) .pricing-tag {
+      color: var(--accent-hover);
+    }
+    .pricing-card h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1.15rem;
+    }
+    .price-figure {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.6rem;
+    }
+    .price-cadence {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .tier-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      color: var(--text-soft);
+      font-size: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 0 2.5rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem 1.5rem;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      align-items: center;
+    }
+    .footer-links a {
+      color: var(--accent-hover);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .footer-links a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 860px) {
+      .proof-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 720px) {
+      .feature-grid,
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero {
+        padding: 1.5rem 1.25rem;
+      }
+      main {
+        padding: 1.5rem 1.25rem 2.5rem;
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="/approvalguard.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </span>
+        <span>ApprovalGuard</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="/approvalguard.html" aria-current="page">Overview &amp; Docs</a></li>
+          <li><a href="#documentation">Setup Guide</a></li>
+          <li><a href="/approvalguard-privacy.html">Privacy</a></li>
+          <li><a href="/approvalguard-terms.html">Terms</a></li>
+          <li><a href="/pageguard.html">PageGuard for Confluence</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="badge-pill" role="status">
+        <span class="badge-dot" aria-hidden="true"></span>
+        <span>Runs on Atlassian Forge &middot; Zero External Data Egress</span>
+      </div>
+
+      <h1 id="hero-heading">ApprovalGuard for Confluence Cloud</h1>
+      <p class="hero-subtitle">
+        Version-bound SOP and policy approval stamps directly under every Confluence page title, configurable 90/180/365-day review expiry tracking, a Space Compliance Register, and an immutable audit trail with Markdown compliance certificates and formula-safe CSV export.
+        Runs 100% inside Atlassian Forge with zero external data egress, zero PII, and zero page bodies stored.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://marketplace.atlassian.com/apps/1260015733" target="_blank" rel="noopener noreferrer">
+          View on Atlassian Marketplace
+        </a>
+        <a class="btn btn-secondary" href="#documentation">
+          Read Admin Documentation
+        </a>
+        <a class="btn btn-secondary" href="/approvalguard-privacy.html">
+          Zero-Egress Privacy Policy
+        </a>
+      </div>
+
+      <p class="hero-meta">
+        Free up to 10 Confluence users &middot; 30-day free Marketplace evaluation &middot; Read-only Confluence scopes &middot; Zero PII &amp; zero page bodies stored in Forge KVS
+      </p>
+    </section>
+
+    <section aria-labelledby="features-heading">
+      <div class="section-head">
+        <p class="section-eyebrow">What ApprovalGuard Delivers</p>
+        <h2 id="features-heading">Version-bound compliance sign-off built natively for Confluence</h2>
+        <p class="section-lead">
+          Built for security, quality, and operations teams enforcing SOC 2, ISO 27001, and HIPAA document control without iframe lag or third-party servers.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="card">
+          <div class="card-kicker">01 &middot; Version Control</div>
+          <h3>Version-Bound Approval Stamp</h3>
+          <p>
+            Renders natively under every Confluence page title via a Forge content byline with zero iframe overhead or external script loading.
+          </p>
+          <ul class="card-list">
+            <li>Binds every sign-off to the exact Confluence page version integer so auditors know precisely which revision was approved.</li>
+            <li>Detects and flags <code class="code-inline">Version Drift</code> immediately whenever a stamped page is edited after approval.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">02 &middot; Policy Governance</div>
+          <h3>Review Expiry Tracking</h3>
+          <p>
+            Assign configurable 90, 180, or 365 day review cycles to each controlled SOP or policy to stay ahead of audit deadlines.
+          </p>
+          <ul class="card-list">
+            <li>Surfaces automatic 14-day <code class="code-inline">Expiring Soon</code> warnings and <code class="code-inline">Expired</code> compliance alerts before reviews lapse.</li>
+            <li>Built for recurring SOC 2, ISO 27001, and HIPAA policy attestation cadences.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">03 &middot; Space Visibility</div>
+          <h3>Space Compliance Register</h3>
+          <p>
+            Provides a native Confluence Space Page listing current space pages (up to 250) sorted by compliance urgency, including untracked pages.
+          </p>
+          <ul class="card-list">
+            <li>Displays live space compliance rate KPIs alongside filter pills (<code class="code-inline">All Pages</code>, <code class="code-inline">Tracked Only</code>, <code class="code-inline">Needs Attention</code>, <code class="code-inline">Approved</code>, and <code class="code-inline">Untracked</code>) and live status lozenges (<code class="code-inline">Expired</code>, <code class="code-inline">Outdated Version</code>, <code class="code-inline">Changes Requested</code>, <code class="code-inline">Expiring Soon</code>, <code class="code-inline">Approved</code>, <code class="code-inline">Draft</code>, and <code class="code-inline">Untracked</code>).</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">04 &middot; Audit Readiness</div>
+          <h3>Immutable Audit Trail &amp; Exports</h3>
+          <p>
+            Maintains an append-only version sign-off log inside Forge KVS and generates audit evidence directly in Confluence.
+          </p>
+          <ul class="card-list">
+            <li>Export one-click Markdown compliance certificates or formula-safe RFC 4180 CSV reports with leading formula character neutralization.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="security-heading">
+      <div class="section-head">
+        <p class="section-eyebrow">Security &amp; Architecture Proof</p>
+        <h2 id="security-heading">Verifiably isolated inside Atlassian Forge</h2>
+        <p class="section-lead">
+          No external backend, no API tokens to manage, and live permission checks on every resolver call.
+        </p>
+      </div>
+
+      <div class="proof-panel">
+        <div class="proof-grid">
+          <div class="proof-item">
+            <h3>Native Forge Runtime</h3>
+            <p>
+              Runs on Atlassian Forge <code class="code-inline">nodejs22.x</code> with Forge Native UI Kit (<code class="code-inline">render: native</code>) and a bundled local SVG icon inside Confluence.
+            </p>
+          </div>
+
+          <div class="proof-item">
+            <h3>Zero External Egress</h3>
+            <p>
+              Zero <code class="code-inline">permissions.external</code> entries in <code class="code-inline">manifest.yml</code>. Atlassian&rsquo;s platform blocks outbound network calls by design.
+            </p>
+          </div>
+
+          <div class="proof-item">
+            <h3>Read-Only Confluence <code class="code-inline">asUser()</code> Scopes</h3>
+            <p>
+              Requests only <code class="code-inline">read:page:confluence</code>, <code class="code-inline">read:space:confluence</code>, and <code class="code-inline">storage:app</code>. Every resolver executes live <code class="code-inline">asUser()</code> access checks and derives actor identity exclusively from Atlassian Forge <code class="code-inline">context.accountId</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="caveat-box" role="note" aria-label="Zero PII and zero page body storage guarantee">
+          <span class="caveat-title">Zero PII &amp; Zero Page Bodies Stored in Forge KVS</span>
+          ApprovalGuard stores only opaque Atlassian <code class="code-inline">accountId</code> strings, Confluence page and space IDs, page version integers, approval statuses, review dates, and sanitized audit notes in Forge KVS. No user names, no email addresses, and no Confluence page bodies or content are ever stored.
+        </div>
+      </div>
+    </section>
+
+    <section id="documentation" aria-labelledby="docs-heading">
+      <div class="section-head">
+        <p class="section-eyebrow">Admin Documentation</p>
+        <h2 id="docs-heading">Installation, usage, and support guide</h2>
+        <p class="section-lead">
+          ApprovalGuard requires zero API keys, zero external webhooks, and zero write scopes on your Confluence pages.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="card">
+          <div class="card-kicker">Step 1 &middot; Install</div>
+          <h3>Install from Confluence Manage Apps</h3>
+          <ul class="card-list">
+            <li>Open <strong>Confluence Settings &rarr; Apps &rarr; Find new apps</strong> (or <strong>Manage apps</strong>) and install <strong>ApprovalGuard for Confluence Cloud</strong>.</li>
+            <li>Approve the three minimal scopes: <code class="code-inline">read:page:confluence</code>, <code class="code-inline">read:space:confluence</code>, and <code class="code-inline">storage:app</code>.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">Step 2 &middot; Page Byline</div>
+          <h3>Stamp Any Confluence Page</h3>
+          <ul class="card-list">
+            <li>Click the <strong>ApprovalGuard Stamp</strong> content byline directly beneath any Confluence page title.</li>
+            <li>Record a version-bound approval with an optional sanitized audit note and choose a 90, 180, or 365 day review cycle. Any subsequent edit automatically flags version drift.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">Step 3 &middot; Space Register</div>
+          <h3>Monitor Compliance in Space Sidebar</h3>
+          <ul class="card-list">
+            <li>Open <strong>Space Sidebar &rarr; ApprovalGuard Register</strong> to review live space compliance rate KPIs and SOPs sorted by urgency.</li>
+            <li>Filter with <code class="code-inline">All Pages</code>, <code class="code-inline">Tracked Only</code>, <code class="code-inline">Needs Attention</code>, <code class="code-inline">Approved</code>, or <code class="code-inline">Untracked</code> and export Markdown compliance certificates or formula-safe RFC 4180 CSV reports.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">Step 4 &middot; Uninstall &amp; Support</div>
+          <h3>Clean removal and SLA support</h3>
+          <ul class="card-list">
+            <li>ApprovalGuard stores only opaque <code class="code-inline">accountId</code> references, page/space IDs, version integers, statuses, review dates, and sanitized audit notes in Forge KVS; uninstalling removes access automatically.</li>
+            <li>Need help? Email <a href="mailto:randy@salars.net" style="color:var(--accent-hover);font-weight:600;">randy@salars.net</a> (1 business day standard response; 4 business hours for production issues).</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="pricing-heading">
+      <div class="section-head">
+        <p class="section-eyebrow">Atlassian Marketplace Pricing</p>
+        <h2 id="pricing-heading">Free for small teams, volume-tiered for growing Confluence sites</h2>
+        <p class="section-lead">
+          Paid via Atlassian Marketplace with a built-in 30-day free evaluation and automatic volume discounts.
+        </p>
+      </div>
+
+      <div class="pricing-grid">
+        <article class="pricing-card beta-featured">
+          <div>
+            <span class="pricing-tag">Small Teams &amp; Evaluation</span>
+            <h3>Free Tier &amp; 30-Day Trial</h3>
+            <div class="price-figure">$0 <span class="price-cadence">for up to 10 Confluence users</span></div>
+            <ul class="tier-list">
+              <li>100% free forever for Confluence Cloud sites up to 10 licensed users.</li>
+              <li>Full 30-day free Atlassian Marketplace evaluation for sites of any size.</li>
+              <li>All features included: version-bound approval stamps, 90/180/365-day review tracking, Space Compliance Register, immutable audit trail, Markdown certificates, and formula-safe CSV export.</li>
+            </ul>
+          </div>
+          <a class="btn btn-primary" href="https://marketplace.atlassian.com/apps/1260015733" target="_blank" rel="noopener noreferrer">
+            Start 30-Day Free Evaluation
+          </a>
+        </article>
+
+        <article class="pricing-card">
+          <div>
+            <span class="pricing-tag">Paid via Atlassian</span>
+            <h3>Commercial Cloud Tiers</h3>
+            <div class="price-figure">$1.00 <span class="price-cadence">/ user / month (1&ndash;100 users)</span></div>
+            <ul class="tier-list">
+              <li><strong>101&ndash;250 users:</strong> $0.85 per user per month.</li>
+              <li><strong>251&ndash;1,000 users:</strong> $0.65 per user per month.</li>
+              <li><strong>Enterprise volume tiers:</strong> Scales smoothly down to $0.07 per user per month for large Confluence sites.</li>
+            </ul>
+          </div>
+          <a class="btn btn-secondary" href="/approvalguard-terms.html">
+            Read Terms of Service &amp; EULA
+          </a>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Built by Ranmon Inc &middot; Support: <a href="mailto:randy@salars.net">randy@salars.net</a></span>
+      <div class="footer-links">
+        <a href="/approvalguard-privacy.html">Privacy Policy</a>
+        <a href="/approvalguard-terms.html">Terms of Service</a>
+        <a href="/seatguard.html">SeatGuard for Jira</a>
+        <a href="/pageguard.html">PageGuard for Confluence</a>
+        <a href="/checkguard.html">CheckGuard for Jira</a>
+        <a href="/">ShipGuard</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
