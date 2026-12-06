@@ -7,12 +7,22 @@
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #0f172a; background: #f8fafc; }
     h1, h2 { color: #0f172a; }
+    a { color: #0369a1; }
+    a:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; border-radius: 4px; }
+    .top-nav { margin-bottom: 1.25rem; }
+    .back-link { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; text-decoration: none; padding: 0.25rem 0; }
+    .back-link:hover { text-decoration: underline; }
     .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; }
   </style>
 </head>
 <body>
-  <span class="badge">Runs on Atlassian Forge &bull; Zero External Data Egress</span>
-  <h1>SeatGuard Seat Auditor Privacy Policy</h1>
+  <header>
+    <nav class="top-nav" aria-label="Primary navigation">
+      <a class="back-link" href="/seatguard.html">&larr; Back to SeatGuard Overview</a>
+    </nav>
+    <span class="badge">Runs on Atlassian Forge &bull; Zero External Data Egress</span>
+    <h1>SeatGuard Seat Auditor Privacy Policy</h1>
+  </header>
   <p><strong>Effective Date:</strong> December 6, 2026 &bull; <strong>Vendor:</strong> Ranmon Inc (Salars) &bull; <strong>Contact:</strong> <a href="mailto:randy@salars.net">randy@salars.net</a></p>
   <h2>1. Zero External Data Egress</h2>
   <p>SeatGuard Seat Auditor runs 100% natively on Atlassian Forge infrastructure with zero external egress permissions in its app manifest. Your Jira user lists, issue activity timestamps, project metadata, and custom field schemas never leave Atlassian Cloud.</p>

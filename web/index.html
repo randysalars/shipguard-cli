@@ -394,6 +394,19 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.82rem;
     }
+    .trust-footer a {
+      color: #7dd3fc;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .trust-footer a:hover {
+      text-decoration: underline;
+    }
+    .trust-footer a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
     @media print {
       :root { color-scheme: light; }
       body {
@@ -564,6 +577,7 @@
     <footer class="trust-footer">
       <span>Cloudflare Pages serves <code>CSP: connect-src 'none'</code> so your browser blocks all network egress.</span>
       <span>Full-repo scan in CI: <code>npx git+https://github.com/randysalars/shipguard-cli.git scan .</code></span>
+      <span>Also by Ranmon Inc: <a href="/seatguard.html">SeatGuard for Jira Cloud</a></span>
     </footer>
   </main>
 

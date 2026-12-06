@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SeatGuard for Jira Cloud — Zero-Egress License &amp; Sprawl Auditor</title>
+  <meta name="description" content="Audit inactive Jira Cloud seats, dormant projects, and custom field sprawl directly inside Jira Admin Settings. Runs 100% natively on Atlassian Forge with zero external data egress." />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --good: #22c55e;
+      --good-text: #86efac;
+      --good-bg: rgba(34, 197, 94, 0.14);
+      --good-border: rgba(34, 197, 94, 0.35);
+      --warn-text: #fcd34d;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.4);
+    }
+    * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a {
+      color: var(--accent-hover);
+    }
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0.75rem;
+      z-index: 100;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 800;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      left: 1rem;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Top Navigation */
+    .site-header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.92);
+    }
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      padding: 0.9rem 1.25rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-links a:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .nav-links a[aria-current="page"] {
+      background: var(--surface-2);
+      color: var(--accent-hover);
+      border: 1px solid var(--border);
+    }
+
+    /* Main Layout */
+    main {
+      padding: 2.5rem 1.25rem 3.5rem;
+    }
+    section {
+      margin-bottom: 3rem;
+    }
+    section:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.06), rgba(17, 24, 39, 0.9) 65%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.25rem 2rem;
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--good-bg);
+      color: var(--good-text);
+      border: 1px solid var(--good-border);
+      border-radius: 999px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1.1rem;
+    }
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--good);
+      flex-shrink: 0;
+    }
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.9rem, 4vw, 2.75rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+    .hero-subtitle {
+      margin: 0 0 1.65rem;
+      color: var(--text-soft);
+      font-size: clamp(1rem, 1.5vw, 1.125rem);
+      max-width: 720px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 46px;
+      padding: 0.75rem 1.35rem;
+      border-radius: 8px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 800;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: #334155;
+    }
+    .hero-meta {
+      margin: 1.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    /* Section Headings */
+    .section-head {
+      margin-bottom: 1.25rem;
+    }
+    .section-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-hover);
+      margin: 0 0 0.35rem;
+    }
+    h2 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.35rem, 2.5vw, 1.7rem);
+      letter-spacing: -0.015em;
+    }
+    .section-lead {
+      margin: 0;
+      color: var(--muted);
+      max-width: 700px;
+      font-size: 0.96rem;
+    }
+
+    /* 4-Card Feature Grid */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .card-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-hover);
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 1.12rem;
+      line-height: 1.3;
+    }
+    .card p {
+      margin: 0;
+      color: var(--text-soft);
+      font-size: 0.93rem;
+    }
+    .card-list {
+      margin: 0.25rem 0 0;
+      padding-left: 1.15rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    /* Security & Architecture Proof */
+    .proof-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .proof-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .proof-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+    }
+    .proof-item h3 {
+      margin: 0 0 0.4rem;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+    .proof-item p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-soft);
+    }
+    .code-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      background: var(--surface-2);
+      color: var(--accent-hover);
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+    .caveat-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      color: var(--text-soft);
+      font-size: 0.9rem;
+    }
+    .caveat-title {
+      display: block;
+      color: var(--warn-text);
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    /* Pricing & Public Beta */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .pricing-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.45rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .pricing-card.beta-featured {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.09), var(--surface));
+    }
+    .pricing-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--good-text);
+      margin-bottom: 0.4rem;
+    }
+    .pricing-card:not(.beta-featured) .pricing-tag {
+      color: var(--accent-hover);
+    }
+    .pricing-card h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1.15rem;
+    }
+    .price-figure {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.6rem;
+    }
+    .price-cadence {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .tier-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      color: var(--text-soft);
+      font-size: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 0 2.5rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem 1.5rem;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      align-items: center;
+    }
+    .footer-links a {
+      color: var(--accent-hover);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .footer-links a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 860px) {
+      .proof-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 720px) {
+      .feature-grid,
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero {
+        padding: 1.5rem 1.25rem;
+      }
+      main {
+        padding: 1.5rem 1.25rem 2.5rem;
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="/seatguard.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </span>
+        <span>SeatGuard</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="/seatguard.html" aria-current="page">SeatGuard</a></li>
+          <li><a href="/seatguard-privacy.html">Privacy Policy</a></li>
+          <li><a href="/">ShipGuard CLI</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="badge-pill" role="status">
+        <span class="badge-dot" aria-hidden="true"></span>
+        <span>Runs on Atlassian Forge &middot; Zero External Data Egress</span>
+      </div>
+
+      <h1 id="hero-heading">SeatGuard for Jira Cloud</h1>
+      <p class="hero-subtitle">
+        Audit inactive Jira Cloud seats, dormant projects, and custom field sprawl directly inside Jira Admin Settings.
+        Zero data ever leaves your Atlassian tenant.
+      </p>
+
+      <div class="cta-row">
+        <a
+          class="btn btn-primary"
+          href="https://developer.atlassian.com/console/install/2553dae2-93bf-49a5-8981-5c2300e19e54?signature=AYABeOpug582qCAunZGUPvnEepEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBSr1mZUhX0spSofVQTPUDdAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDN%2FBS0PPNiPWoLT%2BgwIBEIA7stxK%2Bi8pL0YNmL00V1N6X%2FyJdzi8rVC9yrRHTSXevbyrYT6Nep7Ja6yvIsg3BXD1ipS6VfZ4%2Bl3NCIcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFYz6dBf4Aj%2FqB8JDgrskn7AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMOeptxHXWxB8GspU%2FAgEQgDvgIyVp%2F7TTeIt2kQK%2FeJWHCixBeNT0vFVnU9YTJxFCz7trJXjvAfRUi8XvSaagNga4rejQIpl8Q1izoQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbsjvlSusP9kpcSMHnllbdYAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxFygeEZYRIl%2FPgpq0CARCAOwgehUgbYIxbvL7gmX2Bh0aOPrsWRRCefNpTLl4q32aENYeDNOfw23AErtNq5xQxkmIrEzab9jcKIc0CAgAAAAAMAAAQAAAAAAAAAAAAAAAAAL7Rw8snjeL%2Fq81g76Q9N%2B7%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJgGOl%2FjKSPkkbpUMt4vEVNkM%2FdyUdUNK5XlU9qn%2BxjejI9FMHSjFPXgRbS2Og44lW1hpIs2U9ij7ANFcpRm0jbgFk%3D&product=jira"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Install Public Beta on Jira Cloud
+        </a>
+        <a class="btn btn-secondary" href="/seatguard-privacy.html">
+          Zero-Egress Privacy Policy
+        </a>
+      </div>
+
+      <p class="hero-meta">
+        Free during Public Beta &middot; Read-only Jira scopes &middot; Stored exclusively inside Atlassian Forge KVS
+      </p>
+    </section>
+
+    <section aria-labelledby="features-heading">
+      <div class="section-head">
+        <p class="section-eyebrow">What SeatGuard Audits</p>
+        <h2 id="features-heading">Reclaim wasted Jira licenses and clean up tenant sprawl</h2>
+        <p class="section-lead">
+          Designed for Jira Cloud administrators who need defensible cleanup numbers without exporting sensitive workspace data to third-party SaaS tools.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="card">
+          <div class="card-kicker">01 &middot; License Optimization</div>
+          <h3>Inactive Seat &amp; License Savings</h3>
+          <p>
+            Pinpoint licensed users with no recent issue activity across configurable 30, 60, or 90 day inactivity windows and model real monthly savings before renewal.
+          </p>
+          <ul class="card-list">
+            <li>Supports Standard ($8.60), Premium ($17), Enterprise ($24), and custom per-seat pricing.</li>
+            <li>Includes a smart service and bot account exclusion toggle so automation accounts stay untouched.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">02 &middot; Workspace Hygiene</div>
+          <h3>Dormant Project Detection</h3>
+          <p>
+            Surface active, non-archived Jira projects that have recorded zero recent issue activity so admins can archive stale boards with confidence.
+          </p>
+          <ul class="card-list">
+            <li>Separates archived projects from live projects that are silently accumulating permission and schema overhead.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">03 &middot; Schema Governance</div>
+          <h3>Custom Field Sprawl Audit</h3>
+          <p>
+            Clean up slow issue screens and reporting confusion by identifying duplicate and over-scoped custom fields across your Jira instance.
+          </p>
+          <ul class="card-list">
+            <li>Flags case-insensitive duplicate custom field names and unscoped global fields.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-kicker">04 &middot; Safe Reporting</div>
+          <h3>Formula-Safe CSV Export</h3>
+          <p>
+            Share cleanup candidates with IT procurement or engineering managers using copy-ready RFC 4180 CSV generated directly inside Forge.
+          </p>
+          <ul class="card-list">
+            <li>Applies leading formula character neutralization to protect spreadsheet users from CSV formula injection.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="security-heading">
+      <div class="section-head">
+        <p class="section-eyebrow">Security &amp; Architecture Proof</p>
+        <h2 id="security-heading">Verifiably isolated inside Atlassian Forge</h2>
+        <p class="section-lead">
+          No external backend, no API tokens to copy, and no third-party analytics.
+        </p>
+      </div>
+
+      <div class="proof-panel">
+        <div class="proof-grid">
+          <div class="proof-item">
+            <h3>Native Forge Runtime</h3>
+            <p>
+              Runs on Atlassian Forge <code class="code-inline">nodejs22.x</code> with Forge Native UI Kit (<code class="code-inline">render: native</code>) inside Jira Admin Settings.
+            </p>
+          </div>
+
+          <div class="proof-item">
+            <h3>Zero External Egress</h3>
+            <p>
+              Zero <code class="code-inline">permissions.external</code> entries in <code class="code-inline">manifest.yml</code>. Atlassian&rsquo;s platform blocks outbound network calls by design.
+            </p>
+          </div>
+
+          <div class="proof-item">
+            <h3>Least-Privilege <code class="code-inline">asUser()</code> Calls</h3>
+            <p>
+              Strict <code class="code-inline">asUser()</code> Jira REST API v3 calls with minimal scopes: <code class="code-inline">read:jira-user</code>, <code class="code-inline">read:jira-work</code>, and <code class="code-inline">storage:app</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="caveat-box" role="note" aria-label="Activity measurement caveat">
+          <span class="caveat-title">Honest Scope Caveat: Issue Activity vs. Organization SSO Logins</span>
+          Jira REST API v3 measures issue activity rather than Atlassian Organization SSO login logs.
+          SeatGuard explicitly reminds administrators to confirm read-only viewers and stakeholders before revoking seats.
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="pricing-heading">
+      <div class="section-head">
+        <p class="section-eyebrow">Pricing &amp; Public Beta</p>
+        <h2 id="pricing-heading">Free in Public Beta, predictable Marketplace pricing ahead</h2>
+        <p class="section-lead">
+          Install SeatGuard on your Jira Cloud site today during Public Beta at no cost.
+        </p>
+      </div>
+
+      <div class="pricing-grid">
+        <article class="pricing-card beta-featured">
+          <div>
+            <span class="pricing-tag">Available Now</span>
+            <h3>Public Beta</h3>
+            <div class="price-figure">$0 <span class="price-cadence">for all Jira Cloud sites</span></div>
+            <ul class="tier-list">
+              <li>Full inactive seat, dormant project, custom field sprawl, and CSV export features enabled.</li>
+              <li>Install directly via Atlassian Forge developer install link with read-only permissions.</li>
+              <li>Ideal for auditing upcoming Jira renewal headcount right now.</li>
+            </ul>
+          </div>
+          <a
+            class="btn btn-primary"
+            href="https://developer.atlassian.com/console/install/2553dae2-93bf-49a5-8981-5c2300e19e54?signature=AYABeOpug582qCAunZGUPvnEepEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBSr1mZUhX0spSofVQTPUDdAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDN%2FBS0PPNiPWoLT%2BgwIBEIA7stxK%2Bi8pL0YNmL00V1N6X%2FyJdzi8rVC9yrRHTSXevbyrYT6Nep7Ja6yvIsg3BXD1ipS6VfZ4%2Bl3NCIcAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFYz6dBf4Aj%2FqB8JDgrskn7AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMOeptxHXWxB8GspU%2FAgEQgDvgIyVp%2F7TTeIt2kQK%2FeJWHCixBeNT0vFVnU9YTJxFCz7trJXjvAfRUi8XvSaagNga4rejQIpl8Q1izoQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbsjvlSusP9kpcSMHnllbdYAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxFygeEZYRIl%2FPgpq0CARCAOwgehUgbYIxbvL7gmX2Bh0aOPrsWRRCefNpTLl4q32aENYeDNOfw23AErtNq5xQxkmIrEzab9jcKIc0CAgAAAAAMAAAQAAAAAAAAAAAAAAAAAL7Rw8snjeL%2Fq81g76Q9N%2B7%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJgGOl%2FjKSPkkbpUMt4vEVNkM%2FdyUdUNK5XlU9qn%2BxjejI9FMHSjFPXgRbS2Og44lW1hpIs2U9ij7ANFcpRm0jbgFk%3D&product=jira"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Install Free Public Beta
+          </a>
+        </article>
+
+        <article class="pricing-card">
+          <div>
+            <span class="pricing-tag">Planned Marketplace Tiers</span>
+            <h3>Atlassian Marketplace</h3>
+            <div class="price-figure">$1.00 <span class="price-cadence">/ seat / month</span></div>
+            <ul class="tier-list">
+              <li><strong>Free tier:</strong> Free for sites up to 25 active seats.</li>
+              <li><strong>Standard:</strong> $1.00 per seat per month, or $10 per seat per year.</li>
+              <li><strong>Enterprise cap:</strong> Capped at $199/month for enterprise sites.</li>
+            </ul>
+          </div>
+          <a class="btn btn-secondary" href="/seatguard-privacy.html">
+            Review Security &amp; Privacy Policy
+          </a>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Built by Ranmon Inc &middot; Support: <a href="mailto:randy@salars.net">randy@salars.net</a></span>
+      <div class="footer-links">
+        <a href="/seatguard-privacy.html">Privacy Policy</a>
+        <a href="/">ShipGuard</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
