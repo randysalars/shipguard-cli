@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SeatGuard Seat Auditor — Privacy Policy</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #0f172a; background: #f8fafc; }
+    h1, h2 { color: #0f172a; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <span class="badge">Runs on Atlassian Forge &bull; Zero External Data Egress</span>
+  <h1>SeatGuard Seat Auditor Privacy Policy</h1>
+  <p><strong>Effective Date:</strong> December 6, 2026 &bull; <strong>Vendor:</strong> Ranmon Inc (Salars) &bull; <strong>Contact:</strong> <a href="mailto:randy@salars.net">randy@salars.net</a></p>
+  <h2>1. Zero External Data Egress</h2>
+  <p>SeatGuard Seat Auditor runs 100% natively on Atlassian Forge infrastructure with zero external egress permissions in its app manifest. Your Jira user lists, issue activity timestamps, project metadata, and custom field schemas never leave Atlassian Cloud.</p>
+  <h2>2. Least-Privilege Read-Only Scopes</h2>
+  <p>The app requests only <code>read:jira-user</code>, <code>read:jira-work</code>, and <code>storage:app</code>. All Jira API calls run in the authenticated administrator's context (<code>api.asUser()</code>).</p>
+  <h2>3. Storage and Retention</h2>
+  <p>Audit settings and the most recent audit summary are stored exclusively inside Atlassian-hosted Forge Key-Value Storage (<code>@forge/kvs</code>) bound to your Jira Cloud site. Uninstalling the app removes stored app data per Atlassian Forge lifecycle policies. No data is copied to third-party servers, sold, or used to train AI models.</p>
+  <h2>4. Support and Data Requests</h2>
+  <p>For privacy inquiries, security reports, or customer support, email <a href="mailto:randy@salars.net">randy@salars.net</a>.</p>
+</body>
+</html>
