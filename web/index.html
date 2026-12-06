@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShipGuard — 100% Client-Side Supabase RLS &amp; Secret Checker</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --good: #22c55e;
+      --good-bg: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --bad: #ef4444;
+      --bad-bg: rgba(239, 68, 68, 0.14);
+      --info: #60a5fa;
+      --info-bg: rgba(96, 165, 250, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 1.5rem 1rem 3rem;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .privacy-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--good-bg);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 999px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.6rem, 3vw, 2.25rem);
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0 0 1.5rem;
+      max-width: 720px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 0.35rem;
+    }
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+    textarea {
+      width: 100%;
+      min-height: 230px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin: 1.15rem 0 1.5rem;
+      align-items: center;
+    }
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 8px;
+      padding: 0.7rem 1.2rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active { transform: translateY(1px); }
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+    }
+    .btn-primary:hover { background: #7dd3fc; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #334155; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .results-hidden { display: none; }
+    .score-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .grade-wrap {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .grade-badge {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1rem;
+      font-weight: 800;
+    }
+    .grade-good { background: var(--good-bg); color: var(--good); border: 1px solid rgba(34, 197, 94, 0.35); }
+    .grade-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .grade-bad { background: var(--bad-bg); color: var(--bad); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .counts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+    .pill {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .sev-critical { background: var(--bad-bg); color: #fca5a5; }
+    .sev-high { background: rgba(249, 115, 22, 0.16); color: #fdba74; }
+    .sev-medium { background: var(--warn-bg); color: #fcd34d; }
+    .sev-info { background: var(--info-bg); color: #93c5fd; }
+    .finding-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .finding-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+    }
+    .finding-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+    .finding-loc {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .finding-msg {
+      color: #cbd5e1;
+      font-size: 0.9rem;
+      margin: 0.25rem 0;
+    }
+    .finding-fix {
+      color: #7dd3fc;
+      font-size: 0.88rem;
+      margin: 0.35rem 0 0;
+    }
+    .cta-box {
+      margin-top: 1.5rem;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border: 1px solid #38bdf8;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .cta-box h2 {
+      margin: 0 0 0.25rem;
+      font-size: 1.15rem;
+    }
+    .cta-box p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .cta-link {
+      display: inline-block;
+      background: var(--accent);
+      color: #0f172a;
+      text-decoration: none;
+      font-weight: 800;
+      padding: 0.7rem 1.15rem;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .cta-link:hover { background: #7dd3fc; }
+    .clean-msg {
+      padding: 1.25rem;
+      border-radius: 10px;
+      background: var(--good-bg);
+      color: #86efac;
+      font-weight: 600;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="privacy-banner" role="status">
+      <span aria-hidden="true">&#128274;</span>
+      <span>100% Client-Side: Nothing leaves your browser. Zero network uploads.</span>
+    </div>
+
+    <h1>ShipGuard Instant RLS &amp; Secret Audit</h1>
+    <p class="subtitle">
+      Built for Lovable, Bolt, v0, Next.js, and Supabase founders. Paste your SQL migrations and
+      environment or code snippet below to catch exposed tables, permissive RLS policies, and leaked keys before launch.
+    </p>
+
+    <section class="grid-2" aria-label="Code and SQL inputs">
+      <div class="panel">
+        <label for="sql-input">Supabase SQL / migrations.sql</label>
+        <div class="hint">Checks missing ENABLE ROW LEVEL SECURITY, permissive write policies, and SECURITY DEFINER search_path.</div>
+        <textarea id="sql-input" spellcheck="false" placeholder="-- Paste your SQL migrations here&#10;CREATE TABLE public.orders (&#10;  id uuid primary key&#10;);"></textarea>
+      </div>
+
+      <div class="panel">
+        <label for="code-input">.env / Next.js / Vite Code Snippet</label>
+        <div class="hint">Checks client-exposed secrets (NEXT_PUBLIC_*, VITE_*, EXPO_PUBLIC_*), service_role JWTs, Stripe &amp; AWS keys.</div>
+        <textarea id="code-input" spellcheck="false" placeholder="# Paste .env or client/server JS/TS snippet here&#10;NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co"></textarea>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="btn-primary" id="run-btn">Run Local Audit</button>
+      <button type="button" class="btn-secondary" id="sample-btn">Load Sample Broken App</button>
+      <button type="button" class="btn-ghost" id="clear-btn">Clear</button>
+    </div>
+
+    <section id="results" class="panel results-hidden" aria-live="polite">
+      <div class="score-header">
+        <div class="grade-wrap">
+          <div id="grade-badge" class="grade-badge grade-good">A</div>
+          <div>
+            <div id="score-text" style="font-size:1.35rem;font-weight:800;">100 / 100</div>
+            <div id="status-text" style="color:var(--muted);font-size:0.9rem;">Ready to ship</div>
+          </div>
+        </div>
+        <div class="counts" id="counts-bar"></div>
+      </div>
+
+      <div id="findings-container" class="finding-list"></div>
+
+      <div class="cta-box">
+        <div>
+          <h2>Need this hardened in 48 hours?</h2>
+          <p>Get a fixed-scope Supabase RLS, Stripe webhook, and Next.js production security cleanup — or run <code>npx shipguard-cli scan .</code> locally in CI.</p>
+        </div>
+        <a class="cta-link" href="https://shipguard.dev/audit-booking" target="_blank" rel="noopener noreferrer">Book 48h Hardening Sprint</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // --- Shared SQL RLS Analyzer (mirrors src/checks/sql-rls.js) ---
+      function splitSqlStatements(sql) {
+        const statements = [];
+        const len = sql.length;
+        let i = 0;
+        let line = 1;
+        let buf = "";
+        let stmtStartLine = null;
+
+        function appendChar(ch) {
+          if (stmtStartLine === null && !/\s/.test(ch)) {
+            stmtStartLine = line;
+          }
+          buf += ch;
+        }
+
+        function flush() {
+          const trimmed = buf.trim();
+          if (trimmed) {
+            statements.push({ sql: trimmed, line: stmtStartLine ?? line });
+          }
+          buf = "";
+          stmtStartLine = null;
+        }
+
+        while (i < len) {
+          const ch = sql[i];
+          const next = sql[i + 1];
+
+          if (ch === "-" && next === "-") {
+            i += 2;
+            while (i < len && sql[i] !== "\n") i++;
+            if (buf.length > 0 && !/\s$/.test(buf)) buf += " ";
+            continue;
+          }
+
+          if (ch === "/" && next === "*") {
+            let depth = 1;
+            i += 2;
+            while (i < len && depth > 0) {
+              if (sql[i] === "/" && sql[i + 1] === "*") {
+                depth++;
+                i += 2;
+              } else if (sql[i] === "*" && sql[i + 1] === "/") {
+                depth--;
+                i += 2;
+              } else {
+                if (sql[i] === "\n") line++;
+                i++;
+              }
+            }
+            if (buf.length > 0 && !/\s$/.test(buf)) buf += " ";
+            continue;
+          }
+
+          if (ch === "'") {
+            appendChar(ch);
+            i++;
+            while (i < len) {
+              const c = sql[i];
+              buf += c;
+              if (c === "\n") line++;
+              if (c === "'") {
+                if (sql[i + 1] === "'") {
+                  buf += sql[i + 1];
+                  i += 2;
+                  continue;
+                }
+                i++;
+                break;
+              }
+              i++;
+            }
+            continue;
+          }
+
+          if (ch === '"') {
+            appendChar(ch);
+            i++;
+            while (i < len) {
+              const c = sql[i];
+              buf += c;
+              if (c === "\n") line++;
+              if (c === '"') {
+                if (sql[i + 1] === '"') {
+                  buf += sql[i + 1];
+                  i += 2;
+                  continue;
+                }
+                i++;
+                break;
+              }
+              i++;
+            }
+            continue;
+          }
+
+          if (ch === "$") {
+            const tagMatch = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
+            if (tagMatch) {
+              const tag = tagMatch[0];
+              if (stmtStartLine === null) stmtStartLine = line;
+              buf += tag;
+              i += tag.length;
+              const endIdx = sql.indexOf(tag, i);
+              if (endIdx === -1) {
+                const rest = sql.slice(i);
+                for (const rc of rest) if (rc === "\n") line++;
+                buf += rest;
+                i = len;
+              } else {
+                const inner = sql.slice(i, endIdx);
+                for (const ic of inner) if (ic === "\n") line++;
+                buf += inner + tag;
+                i = endIdx + tag.length;
+              }
+              continue;
+            }
+          }
+
+          if (ch === ";") {
+            flush();
+            i++;
+            continue;
+          }
+
+          if (ch === "\n") line++;
+          appendChar(ch);
+          i++;
+        }
+
+        flush();
+        return statements;
+      }
+
+      function stripQuotedBodies(stmt) {
+        let out = "";
+        let i = 0;
+        while (i < stmt.length) {
+          const ch = stmt[i];
+          if (ch === "'") {
+            out += "''";
+            i++;
+            while (i < stmt.length) {
+              if (stmt[i] === "'" && stmt[i + 1] === "'") i += 2;
+              else if (stmt[i] === "'") { i++; break; }
+              else i++;
+            }
+            continue;
+          }
+          if (ch === "$") {
+            const tagMatch = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(stmt.slice(i));
+            if (tagMatch) {
+              const tag = tagMatch[0];
+              out += "''";
+              const endIdx = stmt.indexOf(tag, i + tag.length);
+              i = endIdx === -1 ? stmt.length : endIdx + tag.length;
+              continue;
+            }
+          }
+          out += ch;
+          i++;
+        }
+        return out;
+      }
+
+      function unquoteIdent(ident) {
+        return ident.replace(/"/g, "").trim();
+      }
+
+      function normalizeQualifiedName(raw) {
+        const cleaned = unquoteIdent(raw).replace(/\s+/g, "");
+        const parts = cleaned.split(".");
+        if (parts.length === 1) {
+          return { key: "public." + parts[0].toLowerCase(), display: parts[0] };
+        }
+        const schema = parts[parts.length - 2];
+        const name = parts[parts.length - 1];
+        return { key: schema.toLowerCase() + "." + name.toLowerCase(), display: schema + "." + name };
+      }
+
+      function extractParenExpr(str, startAfterKeywordIdx) {
+        const openIdx = str.indexOf("(", startAfterKeywordIdx);
+        if (openIdx === -1) return null;
+        let depth = 0;
+        let inSingle = false;
+        for (let i = openIdx; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === "'") {
+            if (inSingle && str[i + 1] === "'") { i++; continue; }
+            inSingle = !inSingle;
+            continue;
+          }
+          if (inSingle) continue;
+          if (ch === "(") depth++;
+          else if (ch === ")") {
+            depth--;
+            if (depth === 0) return str.slice(openIdx + 1, i);
+          }
+        }
+        return null;
+      }
+
+      function isTrivialTrueExpression(expr) {
+        if (!expr) return false;
+        let s = expr.trim();
+        while (s.startsWith("(") && s.endsWith(")")) {
+          const inner = s.slice(1, -1).trim();
+          let depth = 0;
+          let balanced = true;
+          for (const c of inner) {
+            if (c === "(") depth++;
+            else if (c === ")") {
+              depth--;
+              if (depth < 0) { balanced = false; break; }
+            }
+          }
+          if (balanced && depth === 0) s = inner;
+          else break;
+        }
+        return /^(?:true|1\s*=\s*1)$/i.test(s);
+      }
+
+      const IDENT_PART = '(?:"[^"]+"|[A-Za-z_][A-Za-z0-9_$]*)';
+      const QUALIFIED_IDENT = "(" + IDENT_PART + "(?:\\s*\\.\\s*" + IDENT_PART + ")?)";
+      const CREATE_TABLE_RE = new RegExp("^CREATE\\s+(?:(TEMP|TEMPORARY)\\s+)?(?:UNLOGGED\\s+)?TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?" + QUALIFIED_IDENT, "i");
+      const DROP_TABLE_RE = /^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(.+?)(?:\s+(?:CASCADE|RESTRICT))?$/i;
+      const ALTER_TABLE_RE = new RegExp("^ALTER\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?(?:ONLY\\s+)?" + QUALIFIED_IDENT + "\\s+([\\s\\S]+)$", "i");
+      const CREATE_POLICY_RE = new RegExp("^CREATE\\s+POLICY\\s+(" + IDENT_PART + ")\\s+ON\\s+" + QUALIFIED_IDENT + "\\s*([\\s\\S]*)$", "i");
+      const ALTER_POLICY_RE = new RegExp("^ALTER\\s+POLICY\\s+(" + IDENT_PART + ")\\s+ON\\s+" + QUALIFIED_IDENT + "\\s+([\\s\\S]+)$", "i");
+      const DROP_POLICY_RE = new RegExp("^DROP\\s+POLICY\\s+(?:IF\\s+EXISTS\\s+)?(" + IDENT_PART + ")\\s+ON\\s+" + QUALIFIED_IDENT, "i");
+      const CREATE_FUNCTION_RE = new RegExp("^CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+" + QUALIFIED_IDENT + "\\s*\\(", "i");
+      const ALTER_FUNCTION_RE = new RegExp("^ALTER\\s+FUNCTION\\s+" + QUALIFIED_IDENT + "\\s*\\(", "i");
+      const DROP_FUNCTION_RE = new RegExp("^DROP\\s+FUNCTION\\s+(?:IF\\s+EXISTS\\s+)?" + QUALIFIED_IDENT, "i");
+
+      function parsePolicyClauses(rest) {
+        let operation = "ALL";
+        const forMatch = /\bFOR\s+(ALL|SELECT|INSERT|UPDATE|DELETE)\b/i.exec(rest);
+        if (forMatch) operation = forMatch[1].toUpperCase();
+
+        let isServiceRoleOnly = false;
+        const toMatch = /\bTO\s+([\s\S]+?)(?=\bUSING\b|\bWITH\s+CHECK\b|$)/i.exec(rest);
+        if (toMatch) {
+          const roles = toMatch[1].split(",").map((r) => unquoteIdent(r).toLowerCase()).filter(Boolean);
+          if (roles.length > 0 && roles.every((r) => r === "service_role")) isServiceRoleOnly = true;
+        }
+
+        const usingMatch = /\bUSING\s*\(/i.exec(rest);
+        const checkMatch = /\bWITH\s+CHECK\s*\(/i.exec(rest);
+        return {
+          operation,
+          isServiceRoleOnly,
+          usingTrue: isTrivialTrueExpression(usingMatch ? extractParenExpr(rest, usingMatch.index) : null),
+          withCheckTrue: isTrivialTrueExpression(checkMatch ? extractParenExpr(rest, checkMatch.index) : null)
+        };
+      }
+
+      function analyzeSql(sqlText) {
+        if (!sqlText.trim()) return [];
+        const statements = splitSqlStatements(sqlText);
+        const tables = new Map();
+        const policies = new Map();
+        const functions = new Map();
+        const file = "migrations.sql";
+
+        for (const { sql, line } of statements) {
+          const createTable = CREATE_TABLE_RE.exec(sql);
+          if (createTable) {
+            if (createTable[1]) continue;
+            const n = normalizeQualifiedName(createTable[2]);
+            if (!tables.has(n.key)) tables.set(n.key, { key: n.key, display: n.display, file, line, rlsEnabled: false });
+            continue;
+          }
+
+          const dropTable = DROP_TABLE_RE.exec(sql);
+          if (dropTable) {
+            for (const rawName of dropTable[1].split(",")) {
+              const clean = rawName.trim().split(/\s+/)[0];
+              if (!clean) continue;
+              const n = normalizeQualifiedName(clean);
+              tables.delete(n.key);
+              for (const pKey of [...policies.keys()]) {
+                if (pKey.startsWith(n.key + "::")) policies.delete(pKey);
+              }
+            }
+            continue;
+          }
+
+          const alterTable = ALTER_TABLE_RE.exec(sql);
+          if (alterTable) {
+            const n = normalizeQualifiedName(alterTable[1]);
+            const rest = alterTable[2];
+            if (/\bENABLE\s+ROW\s+LEVEL\s+SECURITY\b/i.test(rest)) {
+              const existing = tables.get(n.key);
+              if (existing) existing.rlsEnabled = true;
+              else tables.set(n.key, { key: n.key, display: n.display, file, line, rlsEnabled: true });
+            } else if (/\bDISABLE\s+ROW\s+LEVEL\s+SECURITY\b/i.test(rest)) {
+              const existing = tables.get(n.key);
+              if (existing) { existing.rlsEnabled = false; existing.line = line; }
+              else tables.set(n.key, { key: n.key, display: n.display, file, line, rlsEnabled: false });
+            }
+            continue;
+          }
+
+          const createPolicy = CREATE_POLICY_RE.exec(sql);
+          if (createPolicy) {
+            const policyName = unquoteIdent(createPolicy[1]);
+            const n = normalizeQualifiedName(createPolicy[2]);
+            const clauses = parsePolicyClauses(createPolicy[3]);
+            policies.set(n.key + "::" + policyName.toLowerCase(), {
+              policyName,
+              tableKey: n.key,
+              tableDisplay: n.display,
+              file,
+              line,
+              ...clauses
+            });
+            continue;
+          }
+
+          const alterPolicy = ALTER_POLICY_RE.exec(sql);
+          if (alterPolicy) {
+            const policyName = unquoteIdent(alterPolicy[1]);
+            const n = normalizeQualifiedName(alterPolicy[2]);
+            const existing = policies.get(n.key + "::" + policyName.toLowerCase());
+            if (existing) {
+              const rest = alterPolicy[3];
+              const updated = parsePolicyClauses(rest);
+              if (/\bUSING\s*\(/i.test(rest)) existing.usingTrue = updated.usingTrue;
+              if (/\bWITH\s+CHECK\s*\(/i.test(rest)) existing.withCheckTrue = updated.withCheckTrue;
+              if (/\bTO\b/i.test(rest)) existing.isServiceRoleOnly = updated.isServiceRoleOnly;
+              existing.line = line;
+            }
+            continue;
+          }
+
+          const dropPolicy = DROP_POLICY_RE.exec(sql);
+          if (dropPolicy) {
+            const policyName = unquoteIdent(dropPolicy[1]);
+            const n = normalizeQualifiedName(dropPolicy[2]);
+            policies.delete(n.key + "::" + policyName.toLowerCase());
+            continue;
+          }
+
+          const createFn = CREATE_FUNCTION_RE.exec(sql);
+          if (createFn) {
+            const n = normalizeQualifiedName(createFn[1]);
+            const headerOnly = stripQuotedBodies(sql);
+            functions.set(n.key, {
+              key: n.key,
+              display: n.display,
+              file,
+              line,
+              securityDefiner: /\bSECURITY\s+DEFINER\b/i.test(headerOnly),
+              hasSearchPath: /\bSET\s+search_path\b/i.test(headerOnly)
+            });
+            continue;
+          }
+
+          const alterFn = ALTER_FUNCTION_RE.exec(sql);
+          if (alterFn) {
+            const n = normalizeQualifiedName(alterFn[1]);
+            const existing = functions.get(n.key);
+            if (existing) {
+              const headerOnly = stripQuotedBodies(sql);
+              if (/\bSET\s+search_path\b/i.test(headerOnly)) existing.hasSearchPath = true;
+              else if (/\bRESET\s+search_path\b/i.test(headerOnly)) { existing.hasSearchPath = false; existing.line = line; }
+            }
+            continue;
+          }
+
+          const dropFn = DROP_FUNCTION_RE.exec(sql);
+          if (dropFn) {
+            const n = normalizeQualifiedName(dropFn[1]);
+            functions.delete(n.key);
+          }
+        }
+
+        const findings = [];
+        for (const table of tables.values()) {
+          if (!table.rlsEnabled) {
+            findings.push({
+              severity: "critical",
+              file: table.file,
+              line: table.line,
+              title: 'Table "' + table.display + '" does not have Row Level Security enabled',
+              message: 'Table "' + table.display + '" is exposed to public PostgREST queries without ENABLE ROW LEVEL SECURITY.',
+              fix: "Run: ALTER TABLE " + table.display + " ENABLE ROW LEVEL SECURITY; and add explicit CREATE POLICY rules."
+            });
+          }
+        }
+
+        for (const policy of policies.values()) {
+          if (policy.isServiceRoleOnly) continue;
+          if (!policy.usingTrue && !policy.withCheckTrue) continue;
+          if (policy.operation === "SELECT") {
+            findings.push({
+              severity: "info",
+              file: policy.file,
+              line: policy.line,
+              title: 'Public read policy "' + policy.policyName + '" on "' + policy.tableDisplay + '"',
+              message: "SELECT policy allows unrestricted reads with USING (true).",
+              fix: 'Confirm "' + policy.tableDisplay + '" is meant to be public catalog data; otherwise scope USING (...) to auth.uid().'
+            });
+          } else {
+            findings.push({
+              severity: "high",
+              file: policy.file,
+              line: policy.line,
+              title: "Permissive " + policy.operation + ' RLS policy "' + policy.policyName + '" on "' + policy.tableDisplay + '"',
+              message: "Write policy allows any caller to mutate rows via USING (true) or WITH CHECK (true).",
+              fix: "Replace true with an ownership check such as USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id)."
+            });
+          }
+        }
+
+        for (const fn of functions.values()) {
+          if (fn.securityDefiner && !fn.hasSearchPath) {
+            findings.push({
+              severity: "high",
+              file: fn.file,
+              line: fn.line,
+              title: 'SECURITY DEFINER function "' + fn.display + '" lacks SET search_path',
+              message: "Function runs with elevated privileges without a fixed search_path.",
+              fix: "Add SET search_path = '' (or SET search_path = public) to the CREATE OR REPLACE FUNCTION header."
+            });
+          }
+        }
+
+        return findings;
+      }
+
+      // --- Secret Scanner (mirrors src/checks/key-exposure.js) ---
+      const PLACEHOLDER_RE = /^(?:your[_-]|changeme|change[_-]?me|replace[_-]?me|placeholder|example|dummy|sample|test[_-]?only|todo|tbd|insert[_-]|enter[_-]|add[_-]?your|put[_-]?your|fake[_-]|mock[_-]|redacted|none|null|undefined|x{3,}|y{3,}|z{3,}|\*{3,}|<[^>]+>|\$\{[^}]+\}|\{\{[^}]+\}\})/i;
+      const ENV_REF_RE = /^(?:process\.env\.|import\.meta\.env\.|Deno\.env\.|os\.environ|ENV\[)/;
+      const STRIPE_LIVE_RE = new RegExp("\\b(?:" + "sk" + "_live|" + "rk" + "_live)_[A-Za-z0-9]{16,}\\b", "g");
+      const STRIPE_WHSEC_RE = new RegExp("\\b" + "wh" + "sec_[A-Za-z0-9]{20,}\\b", "g");
+      const AWS_KEY_ID_RE = new RegExp("\\b(?:" + "AK" + "IA|" + "AS" + "IA)[A-Z0-9]{16}\\b", "g");
+      const PRIVATE_KEY_RE = new RegExp("-----BEGIN " + "(?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----");
+      const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
+      const CLIENT_PREFIX = "(?:NEXT_" + "PUBLIC|VI" + "TE|EXPO_" + "PUBLIC)";
+      const CLIENT_SUFFIX = "(?:SEC" + "RET|SERVICE_" + "ROLE|PRIVATE_" + "KEY|WEBHOOK_" + "SECRET|DATABASE_" + "URL)";
+      const CLIENT_EXPOSED_NAME = CLIENT_PREFIX + "_[A-Z0-9_]*" + CLIENT_SUFFIX + "[A-Z0-9_]*";
+      const CLIENT_EXPOSED_ENV_RE = new RegExp("^\\s*(?:export\\s+)?(" + CLIENT_EXPOSED_NAME + ")\\s*=", "i");
+      const CLIENT_EXPOSED_CODE_RE = new RegExp("(?:process\\.env\\.|import\\.meta\\.env\\.|Deno\\.env\\.get\\(\\s*['\"]|env\\.)(" + CLIENT_EXPOSED_NAME + ")\\b", "g");
+      const SUPABASE_ROLE_ASSIGN_RE = /\bSUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*['"]?([^\s'"`#,;]{16,})['"]?/i;
+      const STRIPE_SECRET_ASSIGN_RE = /\bSTRIPE_SECRET_KEY\s*[:=]\s*['"]?([^\s'"`#,;]{16,})['"]?/i;
+
+      function maskSecret(val) {
+        if (!val || val.length <= 10) return "***REDACTED***";
+        return val.slice(0, 6) + "..." + val.slice(-4);
+      }
+
+      function isPlaceholder(value) {
+        if (!value) return true;
+        const t = value.trim().replace(/^['"]|['"]$/g, "");
+        if (!t || t.length < 4) return true;
+        if (ENV_REF_RE.test(t) || PLACEHOLDER_RE.test(t)) return true;
+        return /^(.)\1{5,}$/.test(t);
+      }
+
+      function decodeJwtPayload(token) {
+        const parts = token.split(".");
+        if (parts.length !== 3) return null;
+        try {
+          const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+          const padded = b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), "=");
+          return JSON.parse(atob(padded));
+        } catch {
+          return null;
+        }
+      }
+
+      function analyzeSecrets(codeText) {
+        if (!codeText.trim()) return [];
+        const findings = [];
+        const file = "snippet";
+        const lines = codeText.split(/\r?\n/);
+
+        for (let i = 0; i < lines.length; i++) {
+          const lineNum = i + 1;
+          const line = lines[i];
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("//")) continue;
+
+          let lineHasJwtOrStripe = false;
+
+          const envMatch = CLIENT_EXPOSED_ENV_RE.exec(line);
+          if (envMatch) {
+            findings.push({
+              severity: "critical",
+              file,
+              line: lineNum,
+              title: "Client-exposed sensitive env variable: " + envMatch[1],
+              message: "Public browser prefix exposes a server-only credential in client JavaScript bundles.",
+              fix: "Remove the public prefix and read this variable only inside server API routes or Edge Functions."
+            });
+          } else {
+            CLIENT_EXPOSED_CODE_RE.lastIndex = 0;
+            let cm;
+            while ((cm = CLIENT_EXPOSED_CODE_RE.exec(line)) !== null) {
+              findings.push({
+                severity: "critical",
+                file,
+                line: lineNum,
+                title: "Client-exposed sensitive env reference: " + cm[1],
+                message: "Code accesses a public-prefixed variable containing a server-only secret name.",
+                fix: "Move this call to a server-only route and rename the env var without the public prefix."
+              });
+            }
+          }
+
+          STRIPE_LIVE_RE.lastIndex = 0;
+          let m;
+          while ((m = STRIPE_LIVE_RE.exec(line)) !== null) {
+            if (isPlaceholder(m[0])) continue;
+            lineHasJwtOrStripe = true;
+            findings.push({
+              severity: "critical",
+              file,
+              line: lineNum,
+              title: "Hardcoded live Stripe secret key",
+              message: "Detected live Stripe secret key (" + maskSecret(m[0]) + ").",
+              fix: "Rotate this key in Stripe Dashboard and load it strictly from server environment variables."
+            });
+          }
+
+          STRIPE_WHSEC_RE.lastIndex = 0;
+          while ((m = STRIPE_WHSEC_RE.exec(line)) !== null) {
+            if (isPlaceholder(m[0])) continue;
+            findings.push({
+              severity: "high",
+              file,
+              line: lineNum,
+              title: "Hardcoded Stripe webhook signing secret",
+              message: "Detected Stripe webhook secret (" + maskSecret(m[0]) + ").",
+              fix: "Move the webhook secret to server environment variables and rotate it if committed."
+            });
+          }
+
+          AWS_KEY_ID_RE.lastIndex = 0;
+          while ((m = AWS_KEY_ID_RE.exec(line)) !== null) {
+            if (/EXAMPLE$/i.test(m[0])) continue;
+            findings.push({
+              severity: "critical",
+              file,
+              line: lineNum,
+              title: "Hardcoded AWS Access Key ID",
+              message: "Detected AWS Access Key ID (" + maskSecret(m[0]) + ").",
+              fix: "Rotate this IAM key in AWS Console and use IAM roles or secret env vars."
+            });
+          }
+
+          if (PRIVATE_KEY_RE.test(line)) {
+            findings.push({
+              severity: "critical",
+              file,
+              line: lineNum,
+              title: "Hardcoded private key header",
+              message: "Detected PEM private key header.",
+              fix: "Remove the private key from code and rotate the keypair."
+            });
+          }
+
+          JWT_RE.lastIndex = 0;
+          while ((m = JWT_RE.exec(line)) !== null) {
+            const payload = decodeJwtPayload(m[0]);
+            if (payload && payload.role === "service_role") {
+              lineHasJwtOrStripe = true;
+              findings.push({
+                severity: "critical",
+                file,
+                line: lineNum,
+                title: "Hardcoded Supabase service_role JWT",
+                message: "Detected a Supabase service_role JWT (" + maskSecret(m[0]) + ") that bypasses all RLS.",
+                fix: "Rotate the Supabase service_role key and store it exclusively on the server."
+              });
+            }
+          }
+
+          if (!lineHasJwtOrStripe) {
+            const supa = SUPABASE_ROLE_ASSIGN_RE.exec(line);
+            if (supa && !isPlaceholder(supa[1])) {
+              findings.push({
+                severity: "critical",
+                file,
+                line: lineNum,
+                title: "Hardcoded SUPABASE_SERVICE_ROLE_KEY",
+                message: "Detected hardcoded SUPABASE_SERVICE_ROLE_KEY (" + maskSecret(supa[1]) + ").",
+                fix: "Rotate the key in Supabase Project Settings -> API and keep it in server-only env vars."
+              });
+            }
+            const stripe = STRIPE_SECRET_ASSIGN_RE.exec(line);
+            if (stripe && !isPlaceholder(stripe[1])) {
+              findings.push({
+                severity: "critical",
+                file,
+                line: lineNum,
+                title: "Hardcoded STRIPE_SECRET_KEY",
+                message: "Detected hardcoded STRIPE_SECRET_KEY (" + maskSecret(stripe[1]) + ").",
+                fix: "Store STRIPE_SECRET_KEY in untracked server environment config."
+              });
+            }
+          }
+        }
+
+        return findings;
+      }
+
+      function computeScoreAndGrade(findings) {
+        const weights = { critical: 25, high: 15, medium: 5, info: 0 };
+        const counts = { critical: 0, high: 0, medium: 0, info: 0 };
+        let penalty = 0;
+        for (const f of findings) {
+          counts[f.severity] = (counts[f.severity] || 0) + 1;
+          penalty += weights[f.severity] || 0;
+        }
+        const score = Math.max(0, 100 - penalty);
+        let grade = "F";
+        if (score >= 90) grade = "A";
+        else if (score >= 80) grade = "B";
+        else if (score >= 70) grade = "C";
+        else if (score >= 60) grade = "D";
+        return { score, grade, counts };
+      }
+
+      function renderAudit() {
+        const sqlText = document.getElementById("sql-input").value;
+        const codeText = document.getElementById("code-input").value;
+        const order = { critical: 0, high: 1, medium: 2, info: 3 };
+        const findings = [...analyzeSql(sqlText), ...analyzeSecrets(codeText)].sort(
+          (a, b) => order[a.severity] - order[b.severity] || a.line - b.line
+        );
+
+        const { score, grade, counts } = computeScoreAndGrade(findings);
+        const resultsEl = document.getElementById("results");
+        resultsEl.classList.remove("results-hidden");
+
+        const badge = document.getElementById("grade-badge");
+        badge.textContent = grade;
+        badge.className =
+          "grade-badge " +
+          (grade === "A" || grade === "B" ? "grade-good" : grade === "C" ? "grade-warn" : "grade-bad");
+
+        document.getElementById("score-text").textContent = score + " / 100";
+        document.getElementById("status-text").textContent =
+          counts.critical + counts.high === 0
+            ? "No critical or high findings detected locally"
+            : "Critical or high risk items require fixing before launch";
+
+        const countsBar = document.getElementById("counts-bar");
+        countsBar.textContent = "";
+        for (const sev of ["critical", "high", "medium", "info"]) {
+          const pill = document.createElement("span");
+          pill.className = "pill sev-" + sev;
+          pill.textContent = sev.toUpperCase() + ": " + counts[sev];
+          countsBar.appendChild(pill);
+        }
+
+        const container = document.getElementById("findings-container");
+        container.textContent = "";
+
+        if (findings.length === 0) {
+          const clean = document.createElement("div");
+          clean.className = "clean-msg";
+          clean.textContent = "Clean! Zero RLS or hardcoded secret issues found in the pasted snippets.";
+          container.appendChild(clean);
+          return;
+        }
+
+        for (const f of findings) {
+          const item = document.createElement("div");
+          item.className = "finding-item";
+
+          const top = document.createElement("div");
+          top.className = "finding-top";
+
+          const sevPill = document.createElement("span");
+          sevPill.className = "pill sev-" + f.severity;
+          sevPill.textContent = f.severity.toUpperCase();
+
+          const title = document.createElement("strong");
+          title.textContent = f.title;
+
+          const loc = document.createElement("span");
+          loc.className = "finding-loc";
+          loc.textContent = "(" + f.file + ":" + f.line + ")";
+
+          top.appendChild(sevPill);
+          top.appendChild(title);
+          top.appendChild(loc);
+
+          const msg = document.createElement("p");
+          msg.className = "finding-msg";
+          msg.textContent = f.message;
+
+          const fix = document.createElement("p");
+          fix.className = "finding-fix";
+          fix.textContent = "Fix: " + f.fix;
+
+          item.appendChild(top);
+          item.appendChild(msg);
+          item.appendChild(fix);
+          container.appendChild(item);
+        }
+      }
+
+      function buildSampleData() {
+        const fakeHeader = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" })).replace(/=/g, "");
+        const fakePayload = btoa(JSON.stringify({ role: "service_role", iss: "supabase" })).replace(/=/g, "");
+        const fakeJwt = fakeHeader + "." + fakePayload + ".demoSignature00000000";
+        const fakeStripe = ["sk", "live", "sampleDemo99999999999999"].join("_");
+        const publicPrefix = "NEXT" + "_PUBLIC_";
+
+        const sampleSql = [
+          "-- 1. Table missing ENABLE ROW LEVEL SECURITY",
+          "CREATE TABLE public.invoices (",
+          "  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),",
+          "  user_id uuid NOT NULL,",
+          "  amount_cents integer NOT NULL",
+          ");",
+          "",
+          "-- 2. Public catalog table with harmless SELECT policy (info only)",
+          "CREATE TABLE public.plans (",
+          "  id text PRIMARY KEY,",
+          "  name text NOT NULL",
+          ");",
+          "ALTER TABLE public.plans ENABLE ROW LEVEL SECURITY;",
+          "CREATE POLICY \"plans_public_read\" ON public.plans FOR SELECT USING (true);",
+          "",
+          "-- 3. Permissive write policy on profiles",
+          "CREATE TABLE public.profiles (id uuid PRIMARY KEY);",
+          "ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;",
+          "CREATE POLICY \"profiles_any_update\" ON public.profiles FOR UPDATE USING (true);",
+          "",
+          "-- 4. SECURITY DEFINER function missing SET search_path",
+          "CREATE OR REPLACE FUNCTION public.promote_user(uid uuid)",
+          "RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$",
+          "BEGIN",
+          "  UPDATE public.profiles SET id = uid WHERE id = uid;",
+          "END;",
+          "$$;"
+        ].join("\n");
+
+        const sampleCode = [
+          "# Exposed to browser bundle!",
+          publicPrefix + "SUPABASE_SERVICE_ROLE_KEY=" + fakeJwt,
+          "",
+          "// Hardcoded live payment key",
+          'const stripeKey = "' + fakeStripe + '";'
+        ].join("\n");
+
+        return { sampleSql, sampleCode };
+      }
+
+      document.getElementById("run-btn").addEventListener("click", renderAudit);
+      document.getElementById("sample-btn").addEventListener("click", function () {
+        const sample = buildSampleData();
+        document.getElementById("sql-input").value = sample.sampleSql;
+        document.getElementById("code-input").value = sample.sampleCode;
+        renderAudit();
+      });
+      document.getElementById("clear-btn").addEventListener("click", function () {
+        document.getElementById("sql-input").value = "";
+        document.getElementById("code-input").value = "";
+        document.getElementById("results").classList.add("results-hidden");
+      });
+    })();
+  </script>
+</body>
+</html>
