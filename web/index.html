@@ -6,6 +6,7 @@
   <title>ShipGuard — 100% Client-Side Supabase RLS &amp; Secret Checker</title>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #0b1120;
       --surface: #111827;
       --surface-2: #1e293b;
@@ -135,8 +136,31 @@
     .btn-secondary:hover { background: #334155; }
     .btn-ghost {
       background: transparent;
-      color: var(--muted);
+      color: #cbd5e1;
       border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--surface-2); }
+    .btn-sm {
+      padding: 0.5rem 0.9rem;
+      font-size: 0.85rem;
+      min-height: 40px;
+    }
+    .results-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .export-status {
+      color: #86efac;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .print-meta {
+      display: none;
     }
     .results-hidden { display: none; }
     .score-header {
@@ -192,6 +216,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 0.9rem 1rem;
+      overflow-wrap: anywhere;
     }
     .finding-top {
       display: flex;
@@ -204,6 +229,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.8rem;
       color: var(--muted);
+      word-break: break-word;
     }
     .finding-msg {
       color: #cbd5e1;
@@ -227,6 +253,9 @@
       align-items: center;
       gap: 1rem;
     }
+    .cta-box > div {
+      flex: 1 1 340px;
+    }
     .cta-box h2 {
       margin: 0 0 0.25rem;
       font-size: 1.15rem;
@@ -237,7 +266,10 @@
       font-size: 0.92rem;
     }
     .cta-link {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
       background: var(--accent);
       color: #0f172a;
       text-decoration: none;
@@ -247,6 +279,11 @@
       white-space: nowrap;
     }
     .cta-link:hover { background: #7dd3fc; }
+    .cta-link:focus-visible,
+    .pkg-cta:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
     .clean-msg {
       padding: 1.25rem;
       border-radius: 10px;
@@ -254,6 +291,171 @@
       color: #86efac;
       font-weight: 600;
       text-align: center;
+    }
+    .packages-section {
+      margin-top: 2rem;
+    }
+    .packages-section h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+    .packages-sub {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+      max-width: 720px;
+    }
+    .packages-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    @media (max-width: 860px) {
+      .packages-grid { grid-template-columns: 1fr; }
+    }
+    .pkg-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+    .pkg-card.featured {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.09), var(--surface));
+    }
+    .pkg-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      margin-bottom: 0.35rem;
+    }
+    .pkg-card h3 {
+      margin: 0 0 0.35rem;
+      font-size: 1.05rem;
+    }
+    .pkg-price {
+      font-size: 1.65rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+    }
+    .pkg-cadence {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .pkg-desc {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 0.88rem;
+    }
+    .pkg-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .pkg-cta:hover { background: #334155; }
+    .pkg-card.featured .pkg-cta {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .pkg-card.featured .pkg-cta:hover { background: #7dd3fc; }
+    .trust-footer {
+      margin-top: 1.75rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.84rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1.25rem;
+    }
+    .trust-footer code {
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+    }
+    @media print {
+      :root { color-scheme: light; }
+      body {
+        background: #ffffff;
+        color: #0f172a;
+        padding: 0;
+        font-size: 11pt;
+      }
+      .container { max-width: 100%; }
+      .privacy-banner,
+      .subtitle,
+      .grid-2,
+      .actions,
+      .results-actions,
+      .cta-box,
+      .packages-section,
+      .trust-footer {
+        display: none !important;
+      }
+      h1 {
+        font-size: 1.5rem;
+        color: #0f172a;
+        margin-bottom: 0.25rem;
+      }
+      .print-meta {
+        display: block;
+        color: #475569;
+        font-size: 0.85rem;
+        margin-bottom: 1rem;
+      }
+      #results {
+        background: #ffffff;
+        border: 0;
+        padding: 0;
+      }
+      .score-header {
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 0.9rem 1rem;
+        break-inside: avoid;
+      }
+      #status-text { color: #475569 !important; }
+      .grade-good { background: #dcfce7; color: #15803d; border-color: #86efac; }
+      .grade-warn { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+      .grade-bad { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+      .sev-critical { background: #fee2e2; color: #b91c1c; }
+      .sev-high { background: #ffedd5; color: #9a3412; }
+      .sev-medium { background: #fef3c7; color: #b45309; }
+      .sev-info { background: #dbeafe; color: #1d4ed8; }
+      .finding-item {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        break-inside: avoid;
+      }
+      .finding-loc { color: #475569; }
+      .finding-msg { color: #1e293b; }
+      .finding-fix { color: #0369a1; }
+      .clean-msg {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+      }
     }
   </style>
 </head>
@@ -291,6 +493,7 @@
     </div>
 
     <section id="results" class="panel results-hidden" aria-live="polite">
+      <div class="print-meta" id="print-meta"></div>
       <div class="score-header">
         <div class="grade-wrap">
           <div id="grade-badge" class="grade-badge grade-good">A</div>
@@ -302,6 +505,12 @@
         <div class="counts" id="counts-bar"></div>
       </div>
 
+      <div class="results-actions">
+        <button type="button" class="btn-secondary btn-sm" id="export-md-btn">Export Markdown</button>
+        <button type="button" class="btn-secondary btn-sm" id="print-btn">Print / Save PDF</button>
+        <span class="export-status" id="export-status" role="status" aria-live="polite"></span>
+      </div>
+
       <div id="findings-container" class="finding-list"></div>
 
       <div class="cta-box">
@@ -309,14 +518,67 @@
           <h2>Need this hardened in 48 hours?</h2>
           <p>Get a fixed-scope Supabase RLS, Stripe webhook, and Next.js production security cleanup — or run <code>npx shipguard-cli scan .</code> locally in CI.</p>
         </div>
-        <a class="cta-link" href="https://shipguard.dev/audit-booking" target="_blank" rel="noopener noreferrer">Book 48h Hardening Sprint</a>
+        <a class="cta-link" data-booking-link href="https://shipguard.dev/audit-booking" target="_blank" rel="noopener noreferrer">Book 48h Hardening Sprint</a>
       </div>
     </section>
+
+    <section class="packages-section" aria-labelledby="packages-heading">
+      <h2 id="packages-heading">Fixed-Price Production Hardening Packages</h2>
+      <p class="packages-sub">
+        Want an engineer to remediate exposed Supabase tables, secrets, and Stripe webhook handlers before launch? Pick a fixed-scope package.
+      </p>
+
+      <div class="packages-grid">
+        <article class="pkg-card">
+          <div>
+            <div class="pkg-tag">48h Turnaround</div>
+            <h3>Quick Rescue</h3>
+            <div class="pkg-price">$399 <span class="pkg-cadence">flat</span></div>
+            <p class="pkg-desc">Emergency RLS lockdown for exposed tables, permissive policy patches, and a prioritized key rotation checklist in 48 hours.</p>
+          </div>
+          <a class="pkg-cta" data-booking-link href="https://shipguard.dev/audit-booking" target="_blank" rel="noopener noreferrer">Book Quick Rescue (48h)</a>
+        </article>
+
+        <article class="pkg-card featured">
+          <div>
+            <div class="pkg-tag">Recommended &bull; 7 Days</div>
+            <h3>Production Hardening Sprint</h3>
+            <div class="pkg-price">$1,500 <span class="pkg-cadence">flat</span></div>
+            <p class="pkg-desc">End-to-end Next.js, Supabase RLS, Stripe webhook signature hardening, secret cleanup, and automated CI gate setup in 7 days.</p>
+          </div>
+          <a class="pkg-cta" data-booking-link href="https://shipguard.dev/audit-booking" target="_blank" rel="noopener noreferrer">Book 7d Hardening Sprint</a>
+        </article>
+
+        <article class="pkg-card">
+          <div>
+            <div class="pkg-tag">Ongoing Protection</div>
+            <h3>Care Retainer</h3>
+            <div class="pkg-price">$450 <span class="pkg-cadence">/ mo</span></div>
+            <p class="pkg-desc">Monthly SQL migration RLS reviews, dependency and lockfile audits, and priority security fixes as your product ships.</p>
+          </div>
+          <a class="pkg-cta" data-booking-link href="https://shipguard.dev/audit-booking" target="_blank" rel="noopener noreferrer">Start Care Retainer</a>
+        </article>
+      </div>
+    </section>
+
+    <footer class="trust-footer">
+      <span>Cloudflare Pages serves <code>CSP: connect-src 'none'</code> so your browser blocks all network egress.</span>
+      <span>Full-repo scan in CI: <code>npx shipguard-cli scan .</code></span>
+    </footer>
   </main>
 
   <script>
     (function () {
       "use strict";
+
+      // Replace this placeholder with your live Stripe Payment Link or Contra profile URL before deploying:
+      const BOOKING_URL = "https://shipguard.dev/audit-booking";
+
+      document.querySelectorAll("[data-booking-link]").forEach(function (link) {
+        link.href = BOOKING_URL;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      });
 
       // --- Shared SQL RLS Analyzer (mirrors src/checks/sql-rls.js) ---
       function splitSqlStatements(sql) {
@@ -944,6 +1206,8 @@
         return { score, grade, counts };
       }
 
+      let lastAudit = null;
+
       function renderAudit() {
         const sqlText = document.getElementById("sql-input").value;
         const codeText = document.getElementById("code-input").value;
@@ -953,6 +1217,16 @@
         );
 
         const { score, grade, counts } = computeScoreAndGrade(findings);
+        const generatedAt = new Date().toISOString();
+        lastAudit = { score, grade, counts, findings, generatedAt };
+
+        const printMeta = document.getElementById("print-meta");
+        if (printMeta) {
+          printMeta.textContent = "Generated locally at " + generatedAt + " • 100% Client-Side (Zero network uploads)";
+        }
+        const exportStatus = document.getElementById("export-status");
+        if (exportStatus) exportStatus.textContent = "";
+
         const resultsEl = document.getElementById("results");
         resultsEl.classList.remove("results-hidden");
 
@@ -1073,6 +1347,43 @@
         return { sampleSql, sampleCode };
       }
 
+      function buildMarkdownScorecard(audit) {
+        const lines = [
+          "# ShipGuard Security Scorecard",
+          "",
+          "- **Generated:** " + audit.generatedAt + " (100% client-side, zero uploads)",
+          "- **Score:** " + audit.score + " / 100",
+          "- **Grade:** " + audit.grade,
+          "- **Counts:** Critical: " + audit.counts.critical +
+            " | High: " + audit.counts.high +
+            " | Medium: " + audit.counts.medium +
+            " | Info: " + audit.counts.info,
+          "",
+          "## Findings",
+          ""
+        ];
+
+        if (audit.findings.length === 0) {
+          lines.push("Clean! Zero RLS or hardcoded secret issues found in the pasted snippets.");
+        } else {
+          for (const f of audit.findings) {
+            lines.push("### [" + f.severity.toUpperCase() + "] " + f.title + " (`" + f.file + ":" + f.line + "`)");
+            lines.push("");
+            lines.push(f.message);
+            lines.push("");
+            lines.push("**Fix:** " + f.fix);
+            lines.push("");
+          }
+        }
+
+        lines.push("## Next Steps");
+        lines.push("");
+        lines.push("- Run full-repo checks locally in CI: `npx shipguard-cli scan .`");
+        lines.push("- Book fixed-price production hardening: " + BOOKING_URL);
+        lines.push("");
+        return lines.join("\n");
+      }
+
       document.getElementById("run-btn").addEventListener("click", renderAudit);
       document.getElementById("sample-btn").addEventListener("click", function () {
         const sample = buildSampleData();
@@ -1084,6 +1395,30 @@
         document.getElementById("sql-input").value = "";
         document.getElementById("code-input").value = "";
         document.getElementById("results").classList.add("results-hidden");
+        const exportStatus = document.getElementById("export-status");
+        if (exportStatus) exportStatus.textContent = "";
+        lastAudit = null;
+      });
+      document.getElementById("export-md-btn").addEventListener("click", function () {
+        if (!lastAudit) renderAudit();
+        const markdown = buildMarkdownScorecard(lastAudit);
+        const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "shipguard-scorecard.md";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+        const exportStatus = document.getElementById("export-status");
+        if (exportStatus) exportStatus.textContent = "Downloaded shipguard-scorecard.md";
+      });
+      document.getElementById("print-btn").addEventListener("click", function () {
+        if (!lastAudit) renderAudit();
+        window.print();
       });
     })();
   </script>

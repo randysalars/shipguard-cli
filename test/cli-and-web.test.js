@@ -92,6 +92,14 @@ test("web/index.html parses cleanly and has zero external CDN scripts or network
   assert.match(html, /100% Client-Side: Nothing leaves your browser\. Zero network uploads\./);
   assert.match(html, /Load Sample Broken App/);
   assert.match(html, /Need this hardened in 48 hours\?/);
+  assert.match(html, /const BOOKING_URL\s*=/);
+  assert.match(html, /Export Markdown/);
+  assert.match(html, /Print \/ Save PDF/);
+  assert.match(html, /shipguard-scorecard\.md/);
+  assert.match(html, /window\.print\(\)/);
+  assert.match(html, /@media print/);
+  assert.match(html, /Fixed-Price Production Hardening Packages/);
+  assert.match(html, /connect-src 'none'/);
 
   // Zero external scripts, stylesheets, or network APIs
   assert.doesNotMatch(html, /<script[^>]+src=/i);
@@ -99,9 +107,24 @@ test("web/index.html parses cleanly and has zero external CDN scripts or network
   assert.doesNotMatch(html, /\bfetch\s*\(/);
   assert.doesNotMatch(html, /\bXMLHttpRequest\b/);
   assert.doesNotMatch(html, /\bWebSocket\b/);
+  assert.doesNotMatch(html, /\bsendBeacon\b/);
 
   // Extract inline script and verify it compiles with zero syntax errors
   const scriptMatch = /<script>([\s\S]*?)<\/script>/i.exec(html);
   assert.ok(scriptMatch, "Expected inline <script> block in web/index.html");
   assert.doesNotThrow(() => new Function(scriptMatch[1]));
+});
+
+test("web/_headers exists and enforces browser zero-upload CSP", () => {
+  const headersPath = path.join(ROOT, "web", "_headers");
+  assert.ok(fs.existsSync(headersPath), "Expected web/_headers to exist");
+  const headers = fs.readFileSync(headersPath, "utf8");
+
+  assert.match(headers, /^\/\*\s*$/m);
+  assert.match(headers, /Content-Security-Policy:[^\n]*connect-src 'none'/);
+  assert.match(headers, /Content-Security-Policy:[^\n]*form-action 'none'/);
+  assert.match(headers, /Content-Security-Policy:[^\n]*frame-ancestors 'none'/);
+  assert.match(headers, /X-Content-Type-Options:\s*nosniff/);
+  assert.match(headers, /X-Frame-Options:\s*DENY/);
+  assert.match(headers, /Referrer-Policy:\s*no-referrer/);
 });

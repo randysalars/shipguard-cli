@@ -83,9 +83,32 @@ shipguard scan ./my-app --check-registry
    - Runs **only** with `--check-registry`.
    - Queries `https://registry.npmjs.org/<pkg>` (concurrency-limited, 5s timeout) to flag `404` missing/slopsquat candidates and brand-new packages (`< 14` days old with `<= 2` versions), and detects `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, and `bun.lock`.
 
-## Zero-Upload Browser Tool (`web/index.html`)
+## Deploy Free Zero-Upload Browser Tool to Cloudflare Pages (`web/`)
 
-Deploy `web/` directly to Cloudflare Pages (or open `web/index.html` locally in any browser) to run the SQL RLS and secret analyzer completely client-side with zero uploads.
+`web/` is a zero-build static site (`web/index.html` + `web/_headers`) that runs SQL RLS and secret checks 100% client-side.
+
+### Option 1: Deploy with Wrangler CLI
+
+```bash
+npx wrangler pages deploy web --project-name shipguard-web
+```
+
+### Option 2: Deploy via Cloudflare Dashboard (Git)
+
+1. Connect this repository in **Workers & Pages -> Create -> Pages -> Connect to Git**.
+2. Set **Framework preset** to `None`.
+3. Leave **Build command** empty.
+4. Set **Build output directory** to `web`.
+5. Before deploying commercially, update `BOOKING_URL` at the top of the `<script>` block in [`web/index.html`](web/index.html) to your Stripe Payment Link or Contra profile URL.
+
+### Browser-Enforced `connect-src 'none'` Guarantee
+
+Cloudflare Pages automatically serves [`web/_headers`](web/_headers) with:
+
+- `Content-Security-Policy: default-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'`
+- `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`
+
+Because `connect-src 'none'` and `form-action 'none'` are enforced by the browser engine itself, the page cannot send `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, or form POST requests anywhere on the network. Markdown exports (`shipguard-scorecard.md`) and PDF prints happen strictly offline in browser memory.
 
 ## License
 
