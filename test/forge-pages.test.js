@@ -92,6 +92,9 @@ test("branded 404.html, robots.txt, sitemap.xml, wrangler.jsonc, and index.html 
   const robots = fs.readFileSync(path.join(WEB_DIR, "robots.txt"), "utf8");
   assert.ok(robots.includes(`Sitemap: ${ORIGIN}/sitemap.xml`));
 
+  const favicon = fs.readFileSync(path.join(WEB_DIR, "favicon.ico"));
+  assert.ok(favicon.length > 22 && favicon.readUInt16LE(2) === 1, "web/favicon.ico must be a valid ICO");
+
   const sitemap = fs.readFileSync(path.join(WEB_DIR, "sitemap.xml"), "utf8");
   assert.ok(sitemap.includes(`<loc>${ORIGIN}/</loc>`));
   for (const app of APPS) {
