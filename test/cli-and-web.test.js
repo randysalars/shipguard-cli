@@ -134,7 +134,7 @@ test("web/index.html and web/app.js parse cleanly with strict CSP and zero netwo
   assert.match(appJs, /window\.print\(\)/);
   assert.match(html, /@media print/);
   assert.doesNotMatch(appJs, /npx\s+shipguard-cli\s+scan/);
-  assert.match(appJs, /npx git\+https:\/\/github\.com\/randysalars\/shipguard-cli\.git#v0\.1\.0 scan \./);
+  assert.match(appJs, /npx git\+https:\/\/github\.com\/randysalars\/shipguard-cli\.git#v0\.1\.1 scan \./);
   assert.doesNotMatch(appJs, /\bfetch\s*\(/);
   assert.doesNotMatch(appJs, /\bXMLHttpRequest\b/);
   assert.doesNotMatch(appJs, /\bWebSocket\b/);

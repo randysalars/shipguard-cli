@@ -1173,7 +1173,7 @@
 
     lines.push("## Next Steps");
     lines.push("");
-    lines.push("- Run full-repo checks locally in CI: `npx git+https://github.com/randysalars/shipguard-cli.git#v0.1.0 scan .`");
+    lines.push("- Run full-repo checks locally in CI: `npx git+https://github.com/randysalars/shipguard-cli.git#v0.1.1 scan .`");
     lines.push("- Book fixed-price production hardening: " + BOOKING_URL);
     lines.push("");
     return lines.join("\n");

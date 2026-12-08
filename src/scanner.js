@@ -252,7 +252,7 @@ export async function scanDirectory(targetDir, options = {}) {
 
   return {
     tool: "shipguard-cli",
-    version: options.version || "0.1.0",
+    version: options.version || "0.1.1",
     scannedAt: new Date().toISOString(),
     targetDir: absTargetDir,
     score,

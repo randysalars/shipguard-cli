@@ -3,7 +3,7 @@
 Offline-first, zero-dependency security and production readiness auditor for Next.js, Supabase, and Stripe codebases.
 
 - **Live Zero-Upload Browser Tool:** https://shipguard-audit.randy-232.workers.dev (served on Cloudflare Workers Static Assets with `CSP: connect-src 'none'` so your browser blocks all network uploads)
-- **Run Immediately via GitHub (pinned tag):** `npx git+https://github.com/randysalars/shipguard-cli.git#v0.1.0 scan .`
+- **Run Immediately via GitHub (pinned tag):** `npx git+https://github.com/randysalars/shipguard-cli.git#v0.1.1 scan .`
 
 ## Privacy & Offline Guarantees
 
@@ -16,7 +16,7 @@ Offline-first, zero-dependency security and production readiness auditor for Nex
 > **Note on npm package name:** The unscoped `shipguard-cli` name on npm is held by an unrelated third party. Do not run `npx shipguard-cli` or `npm install -g shipguard-cli`. Always run directly from the pinned GitHub repository tag or a local clone:
 
 ```bash
-npx git+https://github.com/randysalars/shipguard-cli.git#v0.1.0 scan .
+npx git+https://github.com/randysalars/shipguard-cli.git#v0.1.1 scan .
 ```
 
 Or clone and install locally:

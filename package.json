@@ -1,6 +1,6 @@
 {
   "name": "shipguard-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Offline-first security and production readiness auditor for Next.js, Supabase, and Stripe codebases.",
   "type": "module",
   "license": "MIT",
