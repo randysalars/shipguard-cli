@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shipguard-audit.randy-232.workers.dev/sitemap.xml

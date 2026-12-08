@@ -4,6 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ShipGuard — 100% Client-Side Supabase RLS &amp; Secret Checker</title>
+  <meta name="description" content="100% client-side Supabase Row Level Security (RLS), Next.js, and secret leak checker. Zero network uploads enforced by CSP connect-src 'none'." />
+  <link rel="canonical" href="https://shipguard-audit.randy-232.workers.dev/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ShipGuard — 100% Client-Side Supabase RLS &amp; Secret Checker" />
+  <meta property="og:description" content="Catch exposed Supabase tables, permissive RLS policies, and leaked client secrets locally in your browser with zero uploads." />
+  <meta property="og:url" content="https://shipguard-audit.randy-232.workers.dev/" />
+  <meta property="og:image" content="https://shipguard-audit.randy-232.workers.dev/forge-og-card.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
   <style>
     :root {
       color-scheme: dark;
@@ -36,6 +44,21 @@
     .container {
       max-width: 1080px;
       margin: 0 auto;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--accent);
+      color: #0b1120;
+      font-weight: 700;
+      padding: 0.65rem 1rem;
+      border-radius: 0 0 8px 0;
+      text-decoration: none;
+      z-index: 100;
+    }
+    .skip-link:focus {
+      left: 0;
     }
     .privacy-banner {
       display: inline-flex;
@@ -389,15 +412,26 @@
       justify-content: space-between;
       gap: 0.5rem 1.25rem;
     }
-    .trust-footer code {
+    .trust-footer span {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .trust-footer code,
+    .cta-box code {
       color: #cbd5e1;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.82rem;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .trust-footer a {
       color: #7dd3fc;
       text-decoration: none;
       font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0.25rem 0.2rem;
     }
     .trust-footer a:hover {
       text-decoration: underline;
@@ -473,7 +507,8 @@
   </style>
 </head>
 <body>
-  <main class="container">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <main id="main-content" class="container">
     <div class="privacy-banner" role="status">
       <span aria-hidden="true">&#128274;</span>
       <span>100% Client-Side: Nothing leaves your browser. Zero network uploads.</span>
@@ -573,13 +608,13 @@
         </article>
       </div>
     </section>
-
-    <footer class="trust-footer">
-      <span>Cloudflare Pages serves <code>CSP: connect-src 'none'</code> so your browser blocks all network egress.</span>
-      <span>Full-repo scan in CI: <code>npx git+https://github.com/randysalars/shipguard-cli.git scan .</code></span>
-      <span>Also by Ranmon Inc: <a href="/seatguard.html">SeatGuard for Jira Cloud</a></span>
-    </footer>
   </main>
+
+  <footer class="trust-footer container">
+    <span>Cloudflare Workers serves <code>CSP: connect-src 'none'</code> so your browser blocks all network egress.</span>
+    <span>Full-repo scan in CI: <code>npx git+https://github.com/randysalars/shipguard-cli.git scan .</code></span>
+    <span>Forge Guard Suite by Ranmon Inc: <a href="/seatguard">SeatGuard</a> &middot; <a href="/pageguard">PageGuard</a> &middot; <a href="/checkguard">CheckGuard</a> &middot; <a href="/approvalguard">ApprovalGuard</a> &middot; <a href="mailto:randy@salars.net">randy@salars.net</a></span>
+  </footer>
 
   <script>
     (function () {

@@ -101,9 +101,10 @@ test("web/index.html parses cleanly and has zero external CDN scripts or network
   assert.match(html, /Fixed-Price Production Hardening Packages/);
   assert.match(html, /connect-src 'none'/);
 
-  // Zero external scripts, stylesheets, or network APIs
+  // Zero external scripts, stylesheets, or network APIs (canonical link allowed)
   assert.doesNotMatch(html, /<script[^>]+src=/i);
-  assert.doesNotMatch(html, /<link[^>]+href=["']https?:/i);
+  assert.doesNotMatch(html, /<link[^>]+rel=["'][^"']*stylesheet[^"']*["'][^>]+href=["']https?:/i);
+  assert.match(html, /<link rel="canonical" href="https:\/\/shipguard-audit\.randy-232\.workers\.dev\/" \/>/);
   assert.doesNotMatch(html, /\bfetch\s*\(/);
   assert.doesNotMatch(html, /\bXMLHttpRequest\b/);
   assert.doesNotMatch(html, /\bWebSocket\b/);
@@ -124,6 +125,7 @@ test("web/_headers exists and enforces browser zero-upload CSP", () => {
   assert.match(headers, /Content-Security-Policy:[^\n]*connect-src 'none'/);
   assert.match(headers, /Content-Security-Policy:[^\n]*form-action 'none'/);
   assert.match(headers, /Content-Security-Policy:[^\n]*frame-ancestors 'none'/);
+  assert.match(headers, /Strict-Transport-Security:\s*max-age=31536000/);
   assert.match(headers, /X-Content-Type-Options:\s*nosniff/);
   assert.match(headers, /X-Frame-Options:\s*DENY/);
   assert.match(headers, /Referrer-Policy:\s*no-referrer/);

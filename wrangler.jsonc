@@ -1,7 +1,11 @@
 {
   "name": "shipguard-audit",
   "compatibility_date": "2026-12-06",
+  "observability": {
+    "enabled": true
+  },
   "assets": {
-    "directory": "./web"
+    "directory": "./web",
+    "not_found_handling": "404-page"
   }
 }
