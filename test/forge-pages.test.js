@@ -9,7 +9,17 @@ const WEB_DIR = path.resolve(__dirname, "..", "web");
 const ORIGIN = "https://shipguard-audit.randy-232.workers.dev";
 const APPS = ["seatguard", "pageguard", "checkguard", "approvalguard"];
 
-test("web/forge-og-card.svg exists with accessible title and desc", () => {
+function assertPng1200x630(filePath) {
+  assert.ok(fs.existsSync(filePath), `Missing ${filePath}`);
+  const buf = fs.readFileSync(filePath);
+  assert.ok(buf.length > 24, `${filePath} too small to be a valid PNG`);
+  assert.deepEqual([...buf.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47], `${filePath} invalid PNG header`);
+  assert.equal(buf.subarray(12, 16).toString("ascii"), "IHDR", `${filePath} missing IHDR chunk`);
+  assert.equal(buf.readUInt32BE(16), 1200, `${filePath} width must be 1200`);
+  assert.equal(buf.readUInt32BE(20), 630, `${filePath} height must be 630`);
+}
+
+test("web/forge-og-card.svg and 1200x630 PNG OG cards exist and are valid", () => {
   const svgPath = path.join(WEB_DIR, "forge-og-card.svg");
   assert.ok(fs.existsSync(svgPath), "Missing web/forge-og-card.svg");
   const svg = fs.readFileSync(svgPath, "utf8");
@@ -17,6 +27,9 @@ test("web/forge-og-card.svg exists with accessible title and desc", () => {
   assert.ok(svg.includes("<title"));
   assert.ok(svg.includes("<desc"));
   assert.ok(!/<script\b/i.test(svg));
+
+  assertPng1200x630(path.join(WEB_DIR, "shipguard-og.png"));
+  assertPng1200x630(path.join(WEB_DIR, "forge-og-card.png"));
 });
 
 test("all 12 Forge Guard public pages have canonical URLs, OG metadata, WCAG landmarks, and required compliance disclosures", () => {
@@ -40,8 +53,12 @@ test("all 12 Forge Guard public pages have canonical URLs, OG metadata, WCAG lan
         `${slug} missing exact og:url`
       );
       assert.ok(
-        html.includes(`property="og:image" content="${ORIGIN}/forge-og-card.svg"`),
-        `${slug} missing og:image`
+        html.includes(`property="og:image" content="${ORIGIN}/forge-og-card.png"`),
+        `${slug} missing raster og:image`
+      );
+      assert.ok(
+        html.includes('<link rel="icon" href="/favicon.ico"'),
+        `${slug} missing /favicon.ico link`
       );
       assert.ok(html.includes('class="skip-link"'), `${slug} missing skip-link`);
       assert.ok(html.includes("<main"), `${slug} missing <main> landmark`);
@@ -97,6 +114,8 @@ test("branded 404.html, robots.txt, sitemap.xml, wrangler.jsonc, and index.html 
 
   const sitemap = fs.readFileSync(path.join(WEB_DIR, "sitemap.xml"), "utf8");
   assert.ok(sitemap.includes(`<loc>${ORIGIN}/</loc>`));
+  assert.ok(sitemap.includes(`<loc>${ORIGIN}/privacy</loc>`), "sitemap.xml missing /privacy");
+  assert.ok(sitemap.includes(`<loc>${ORIGIN}/terms</loc>`), "sitemap.xml missing /terms");
   for (const app of APPS) {
     for (const suffix of ["", "-privacy", "-terms"]) {
       assert.ok(
@@ -104,6 +123,24 @@ test("branded 404.html, robots.txt, sitemap.xml, wrangler.jsonc, and index.html 
         `sitemap.xml missing ${app}${suffix}`
       );
     }
+  }
+
+  for (const legalSlug of ["privacy", "terms"]) {
+    const legalHtml = fs.readFileSync(path.join(WEB_DIR, `${legalSlug}.html`), "utf8");
+    assert.ok(legalHtml.includes('<html lang="en">'), `${legalSlug} missing lang="en"`);
+    assert.ok(
+      legalHtml.includes(`<link rel="canonical" href="${ORIGIN}/${legalSlug}" />`),
+      `${legalSlug} missing exact canonical URL`
+    );
+    assert.ok(
+      legalHtml.includes(`property="og:image" content="${ORIGIN}/shipguard-og.png"`),
+      `${legalSlug} missing /shipguard-og.png og:image`
+    );
+    assert.ok(legalHtml.includes('<link rel="icon" href="/favicon.ico"'), `${legalSlug} missing /favicon.ico`);
+    assert.ok(legalHtml.includes('class="skip-link"'), `${legalSlug} missing skip-link`);
+    assert.ok(legalHtml.includes("<main"), `${legalSlug} missing <main> landmark`);
+    assert.ok(legalHtml.includes("<footer"), `${legalSlug} missing <footer> landmark`);
+    assert.ok(legalHtml.includes("randy@salars.net"), `${legalSlug} missing support email`);
   }
 
   const wrangler = JSON.parse(
@@ -115,7 +152,7 @@ test("branded 404.html, robots.txt, sitemap.xml, wrangler.jsonc, and index.html 
   const indexHtml = fs.readFileSync(path.join(WEB_DIR, "index.html"), "utf8");
   assert.ok(indexHtml.includes(`<link rel="canonical" href="${ORIGIN}/" />`));
   assert.ok(indexHtml.includes('property="og:title"'));
-  assert.ok(indexHtml.includes(`property="og:image" content="${ORIGIN}/forge-og-card.svg"`));
+  assert.ok(indexHtml.includes(`property="og:image" content="${ORIGIN}/shipguard-og.png"`));
   assert.ok(indexHtml.includes('class="skip-link"'));
   assert.ok(indexHtml.includes('<main id="main-content"'));
   assert.ok(indexHtml.includes('<footer class="trust-footer'));

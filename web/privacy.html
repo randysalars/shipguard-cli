@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShipGuard — Privacy Policy</title>
+  <meta name="description" content="Privacy Policy for the ShipGuard browser auditor, CLI, and optional production hardening packages. Zero network uploads enforced by CSP connect-src 'none'." />
+  <link rel="canonical" href="https://shipguard-audit.randy-232.workers.dev/privacy" />
+  <link rel="icon" href="/favicon.ico" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ShipGuard by Ranmon Inc" />
+  <meta property="og:title" content="ShipGuard — Privacy Policy" />
+  <meta property="og:description" content="Privacy Policy for the ShipGuard browser auditor, CLI, and optional production hardening packages. Zero network uploads enforced by CSP connect-src 'none'." />
+  <meta property="og:url" content="https://shipguard-audit.randy-232.workers.dev/privacy" />
+  <meta property="og:image" content="https://shipguard-audit.randy-232.workers.dev/shipguard-og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="ShipGuard — 100% Client-Side Supabase RLS and Secret Auditor with zero network uploads" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #0f172a; background: #f8fafc; }
+    h1, h2 { color: #0f172a; }
+    a { color: #0369a1; }
+    a:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; border-radius: 4px; }
+    .skip-link { position: absolute; left: -9999px; top: 0.75rem; background: #0369a1; color: #ffffff; padding: 0.6rem 1rem; border-radius: 6px; font-weight: 700; text-decoration: none; }
+    .skip-link:focus { left: 1rem; }
+    .top-nav { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-bottom: 1.25rem; }
+    .back-link { display: inline-flex; align-items: center; min-height: 36px; gap: 0.35rem; font-weight: 600; text-decoration: none; padding: 6px 4px; }
+    .back-link:hover { text-decoration: underline; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; }
+    footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid #cbd5e1; font-size: 0.9rem; color: #334155; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header>
+    <nav class="top-nav" aria-label="Primary navigation">
+      <a class="back-link" href="/">&larr; Back to ShipGuard Auditor</a>
+      <a class="back-link" href="/terms">Terms of Service</a>
+    </nav>
+    <span class="badge">Zero Network Uploads &bull; CSP: connect-src 'none'</span>
+    <h1>ShipGuard Privacy Policy</h1>
+  </header>
+  <main id="main-content">
+    <p><strong>Effective Date:</strong> December 8, 2026 &bull; <strong>Vendor:</strong> Ranmon Inc (Salars) &bull; <strong>Contact:</strong> <a href="mailto:randy@salars.net">randy@salars.net</a></p>
+
+    <h2>1. Zero-Upload Browser Auditor</h2>
+    <p>The ShipGuard web auditor runs 100% locally inside your browser. The site is served with a strict Content Security Policy (<code>CSP: connect-src 'none'</code>) and <code>form-action 'none'</code>, instructing your browser to block all outbound network requests from the page. We do not collect, transmit, store, or inspect any SQL migrations, environment variables, secrets, or source code you paste into the tool. Markdown exports and PDF prints are generated strictly in browser memory.</p>
+
+    <h2>2. Offline-First CLI</h2>
+    <p>The open-source ShipGuard CLI scans local files on your workstation or CI runner without sending code or secrets off your machine. Outbound HTTP requests are never performed during <code>shipguard scan</code> unless you explicitly pass the opt-in <code>--check-registry</code> flag, which queries package metadata (names only) from <code>registry.npmjs.org</code>.</p>
+
+    <h2>3. No Analytics Cookies or Trackers</h2>
+    <p>This website does not set advertising cookies, analytics cookies, or third-party tracking scripts. Static assets are served via Cloudflare Workers Static Assets, which may process standard transient edge request logs (such as IP address and HTTP status) strictly for security and delivery reliability.</p>
+
+    <h2>4. Optional Hardening Package Bookings (Stripe Checkout)</h2>
+    <p>If you choose to purchase an optional fixed-price hardening service (<strong>Quick Rescue</strong>, <strong>Production Hardening Sprint</strong>, or <strong>Care Retainer</strong>), clicking a booking link navigates to Stripe Checkout (<code>buy.stripe.com</code>), our third-party payment processor. Stripe collects your billing details, email address, and payment method directly under Stripe&rsquo;s privacy policy. Ranmon Inc receives only the contact, invoice, and payment status details needed to schedule and deliver your engagement.</p>
+
+    <h2>5. Support &amp; Direct Inquiries</h2>
+    <p>Emails sent to <a href="mailto:randy@salars.net">randy@salars.net</a> for support, pre-booking scoping, or cancellations are used solely to respond to your request and manage your engagement. You may request deletion of correspondence or engagement records at any time by emailing <a href="mailto:randy@salars.net">randy@salars.net</a>.</p>
+  </main>
+  <footer>
+    <p>&copy; 2026 Ranmon Inc (Salars) &bull; <a href="/">ShipGuard Auditor</a> &bull; <a href="/terms">Terms of Service</a> &bull; <a href="mailto:randy@salars.net">randy@salars.net</a></p>
+  </footer>
+</body>
+</html>

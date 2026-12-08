@@ -2,34 +2,30 @@
 
 Offline-first, zero-dependency security and production readiness auditor for Next.js, Supabase, and Stripe codebases.
 
-- **Live Zero-Upload Browser Tool:** https://shipguard-audit.randy-232.workers.dev (served on Cloudflare with `CSP: connect-src 'none'` so your browser blocks all network uploads)
-- **Run Immediately via GitHub:** `npx git+https://github.com/randysalars/shipguard-cli.git scan .`
+- **Live Zero-Upload Browser Tool:** https://shipguard-audit.randy-232.workers.dev (served on Cloudflare Workers Static Assets with `CSP: connect-src 'none'` so your browser blocks all network uploads)
+- **Run Immediately via GitHub (pinned tag):** `npx git+https://github.com/randysalars/shipguard-cli.git#v0.1.0 scan .`
 
 ## Privacy & Offline Guarantees
 
 - **100% Offline by Default:** `shipguard scan` makes **zero network requests** unless you explicitly pass `--check-registry`. Your code, `.env` files, and SQL migrations never leave your machine.
 - **Zero Runtime Dependencies:** Pure Node.js ESM (`>=20`). Runs instantly via `npx` with no `node_modules` bloat.
-- **Zero-Upload Browser Tool:** [`web/index.html`](web/index.html) runs SQL RLS and secret checks 100% client-side in your browser with zero external CDN scripts and zero network uploads.
+- **Zero-Upload Browser Tool:** [`web/index.html`](web/index.html) and [`web/app.js`](web/app.js) run SQL RLS and secret checks 100% client-side in your browser with zero external CDN scripts and zero network uploads.
 
 ## Installation & Quick Start
 
-Run directly via GitHub (works immediately with Node `>=20`):
+> **Note on npm package name:** The unscoped `shipguard-cli` name on npm is held by an unrelated third party. Do not run `npx shipguard-cli` or `npm install -g shipguard-cli`. Always run directly from the pinned GitHub repository tag or a local clone:
 
 ```bash
-npx git+https://github.com/randysalars/shipguard-cli.git scan .
+npx git+https://github.com/randysalars/shipguard-cli.git#v0.1.0 scan .
 ```
 
-Or once published to npm:
+Or clone and install locally:
 
 ```bash
-npx shipguard-cli scan .
-```
-
-Or install globally:
-
-```bash
-npm install -g shipguard-cli
-shipguard scan .
+git clone https://github.com/randysalars/shipguard-cli.git
+cd shipguard-cli
+npm link
+shipguard scan /path/to/your-app
 ```
 
 ## CLI Usage
@@ -92,29 +88,27 @@ shipguard scan ./my-app --check-registry
    - Runs **only** with `--check-registry`.
    - Queries `https://registry.npmjs.org/<pkg>` (concurrency-limited, 5s timeout) to flag `404` missing/slopsquat candidates and brand-new packages (`< 14` days old with `<= 2` versions), and detects `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, and `bun.lock`.
 
-## Deploy Free Zero-Upload Browser Tool to Cloudflare Pages (`web/`)
+## Deploy Free Zero-Upload Browser Tool to Cloudflare Workers Static Assets (`web/`)
 
-`web/` is a zero-build static site (`web/index.html` + `web/_headers`) that runs SQL RLS and secret checks 100% client-side.
+`web/` is a zero-build static site (`web/index.html`, `web/app.js`, and `web/_headers`) configured via [`wrangler.jsonc`](wrangler.jsonc) that runs SQL RLS and secret checks 100% client-side.
 
 ### Option 1: Deploy with Wrangler CLI
 
 ```bash
-npx wrangler pages deploy web --project-name shipguard-web
+npx wrangler deploy
 ```
 
 ### Option 2: Deploy via Cloudflare Dashboard (Git)
 
-1. Connect this repository in **Workers & Pages -> Create -> Pages -> Connect to Git**.
-2. Set **Framework preset** to `None`.
-3. Leave **Build command** empty.
-4. Set **Build output directory** to `web`.
-5. Before deploying commercially, update `BOOKING_URL` at the top of the `<script>` block in [`web/index.html`](web/index.html) to your Stripe Payment Link or Contra profile URL.
+1. Connect this repository in **Workers & Pages -> Create -> Workers -> Import a repository**.
+2. Keep **Build command** empty so Cloudflare reads [`wrangler.jsonc`](wrangler.jsonc) (`"directory": "./web"`, `"not_found_handling": "404-page"`).
+3. Before deploying commercially, update `BOOKING_URL` / `BOOKING_URLS` at the top of [`web/app.js`](web/app.js) and the package links in [`web/index.html`](web/index.html) to your Stripe Payment Links.
 
 ### Browser-Enforced `connect-src 'none'` Guarantee
 
-Cloudflare Pages automatically serves [`web/_headers`](web/_headers) with:
+Cloudflare Workers Static Assets serves [`web/_headers`](web/_headers) with:
 
-- `Content-Security-Policy: default-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'`
+- `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'`
 - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`
 
 Because `connect-src 'none'` and `form-action 'none'` are enforced by the browser engine itself, the page cannot send `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, or form POST requests anywhere on the network. Markdown exports (`shipguard-scorecard.md`) and PDF prints happen strictly offline in browser memory.

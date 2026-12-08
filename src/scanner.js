@@ -7,6 +7,9 @@ import { checkJsxStatic } from "./checks/jsx-static.js";
 import { checkRegistry, detectLockfiles } from "./checks/registry.js";
 
 const MAX_FILE_BYTES = 1024 * 1024; // 1 MB
+const MAX_DEPTH = 32;
+const MAX_FILES = 10000;
+const MAX_TOTAL_BYTES = 100 * 1024 * 1024; // 100 MB
 
 const SKIP_DIRS = new Set([
   ".git",
@@ -122,8 +125,15 @@ function isBinaryBuffer(buf) {
 export function collectFiles(targetDir) {
   const absRoot = path.resolve(targetDir);
   const collected = [];
+  let totalBytes = 0;
+  let limitReached = false;
 
-  function walk(currentDir) {
+  function walk(currentDir, depth = 0) {
+    if (limitReached || depth > MAX_DEPTH || collected.length >= MAX_FILES || totalBytes >= MAX_TOTAL_BYTES) {
+      limitReached = true;
+      return;
+    }
+
     let entries;
     try {
       entries = fs.readdirSync(currentDir, { withFileTypes: true });
@@ -134,12 +144,18 @@ export function collectFiles(targetDir) {
     entries.sort((a, b) => a.name.localeCompare(b.name));
 
     for (const entry of entries) {
+      if (limitReached || collected.length >= MAX_FILES || totalBytes >= MAX_TOTAL_BYTES) {
+        limitReached = true;
+        break;
+      }
       if (entry.isSymbolicLink()) continue;
 
       const fullPath = path.join(currentDir, entry.name);
       if (entry.isDirectory()) {
         if (SKIP_DIRS.has(entry.name)) continue;
-        walk(fullPath);
+        if (depth < MAX_DEPTH) {
+          walk(fullPath, depth + 1);
+        }
         continue;
       }
 
@@ -156,6 +172,10 @@ export function collectFiles(targetDir) {
         continue;
       }
       if (stat.size > MAX_FILE_BYTES) continue;
+      if (totalBytes + stat.size > MAX_TOTAL_BYTES) {
+        limitReached = true;
+        break;
+      }
 
       let buf;
       try {
@@ -164,13 +184,18 @@ export function collectFiles(targetDir) {
         continue;
       }
       if (isBinaryBuffer(buf)) continue;
+      if (totalBytes + buf.length > MAX_TOTAL_BYTES) {
+        limitReached = true;
+        break;
+      }
 
+      totalBytes += buf.length;
       const relPath = path.relative(absRoot, fullPath).split(path.sep).join("/");
       collected.push({ path: relPath, content: buf.toString("utf8") });
     }
   }
 
-  walk(absRoot);
+  walk(absRoot, 0);
   return collected;
 }
 

@@ -1,13 +1,96 @@
 const JSX_HTML_RE = /\.(?:jsx|tsx|html|htm)$/i;
 
+function maskPreserveNewlines(str) {
+  return str.replace(/[^\n]/g, " ");
+}
+
+function maskHtmlComments(content) {
+  let out = "";
+  let pos = 0;
+  while (pos < content.length) {
+    const start = content.indexOf("<!--", pos);
+    if (start === -1) {
+      out += content.slice(pos);
+      break;
+    }
+    out += content.slice(pos, start);
+    const end = content.indexOf("-->", start + 4);
+    if (end === -1) {
+      out += maskPreserveNewlines(content.slice(start));
+      break;
+    }
+    out += maskPreserveNewlines(content.slice(start, end + 3));
+    pos = end + 3;
+  }
+  return out;
+}
+
+function maskTagBlocks(content, tagName) {
+  const lower = content.toLowerCase();
+  const openPrefix = `<${tagName}`;
+  const closePrefix = `</${tagName}`;
+  let out = "";
+  let pos = 0;
+
+  while (pos < content.length) {
+    const start = lower.indexOf(openPrefix, pos);
+    if (start === -1) {
+      out += content.slice(pos);
+      break;
+    }
+    const afterName = lower[start + openPrefix.length];
+    if (afterName !== undefined && !/[\s/>]/.test(afterName)) {
+      out += content.slice(pos, start + openPrefix.length);
+      pos = start + openPrefix.length;
+      continue;
+    }
+    const openEnd = content.indexOf(">", start + openPrefix.length);
+    if (openEnd === -1) {
+      out += content.slice(pos);
+      break;
+    }
+    if (content[openEnd - 1] === "/") {
+      out += content.slice(pos, openEnd + 1);
+      pos = openEnd + 1;
+      continue;
+    }
+
+    let searchFrom = openEnd + 1;
+    let closeEnd = -1;
+    while (searchFrom < content.length) {
+      const closeStart = lower.indexOf(closePrefix, searchFrom);
+      if (closeStart === -1) break;
+      let idx = closeStart + closePrefix.length;
+      while (idx < content.length && /\s/.test(content[idx])) idx++;
+      if (content[idx] === ">") {
+        closeEnd = idx + 1;
+        break;
+      }
+      searchFrom = closeStart + closePrefix.length;
+    }
+
+    out += content.slice(pos, start);
+    if (closeEnd === -1) {
+      out += maskPreserveNewlines(content.slice(start));
+      pos = content.length;
+      break;
+    }
+    out += maskPreserveNewlines(content.slice(start, closeEnd));
+    pos = closeEnd;
+  }
+
+  return out;
+}
+
 /**
  * Strips HTML comments and <script>/<style> blocks in HTML files while preserving newlines
  * so 1-based line numbers remain accurate.
  */
 function maskHtmlNonMarkup(content, isHtml) {
-  let out = content.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, " "));
+  let out = maskHtmlComments(content);
   if (isHtml) {
-    out = out.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, (m) => m.replace(/[^\n]/g, " "));
+    out = maskTagBlocks(out, "script");
+    out = maskTagBlocks(out, "style");
   }
   return out;
 }
@@ -74,7 +157,7 @@ function findImgTags(text) {
       }
 
       if (!closed) {
-        i += 4;
+        break;
       }
       continue;
     }

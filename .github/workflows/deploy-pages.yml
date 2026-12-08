@@ -1,10 +1,11 @@
-name: Deploy ShipGuard Web Tool to Cloudflare Pages
+name: Deploy ShipGuard Web Tool to Cloudflare Workers Static Assets
 
 on:
   push:
     branches: [master]
     paths:
       - "web/**"
+      - "wrangler.jsonc"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -26,16 +27,16 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping hosted Cloudflare Pages deploy: set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repo secrets to activate automatic deploys."
+            echo "Skipping hosted Cloudflare Workers Static Assets (shipguard-audit) deploy: set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repo secrets to activate automatic deploys."
           fi
 
       - name: Checkout repository
         if: steps.creds.outputs.ready == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Deploy web/ to Cloudflare Pages
+      - name: Deploy web/ to Cloudflare Workers Static Assets (shipguard-audit)
         if: steps.creds.outputs.ready == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

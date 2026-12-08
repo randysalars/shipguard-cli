@@ -65,6 +65,43 @@ export function splitSqlStatements(sql) {
       continue;
     }
 
+    // PostgreSQL escape string literal E'...' / e'...'
+    if (
+      (ch === "E" || ch === "e") &&
+      next === "'" &&
+      (i === 0 || !/[A-Za-z0-9_$]/.test(sql[i - 1]))
+    ) {
+      appendChar(ch);
+      buf += next;
+      i += 2;
+      while (i < len) {
+        const c = sql[i];
+        buf += c;
+        if (c === "\n") line++;
+        if (c === "\\") {
+          if (i + 1 < len) {
+            buf += sql[i + 1];
+            if (sql[i + 1] === "\n") line++;
+            i += 2;
+          } else {
+            i++;
+          }
+          continue;
+        }
+        if (c === "'") {
+          if (sql[i + 1] === "'") {
+            buf += sql[i + 1];
+            i += 2;
+            continue;
+          }
+          i++;
+          break;
+        }
+        i++;
+      }
+      continue;
+    }
+
     // Single-quoted string '...'
     if (ch === "'") {
       appendChar(ch);
@@ -155,13 +192,34 @@ export function splitSqlStatements(sql) {
 
 /**
  * Replaces single-quoted and dollar-quoted bodies with empty markers so outer SQL clauses
- * (e.g., SECURITY DEFINER, SET search_path) can be inspected without body false positives.
+ * (e.g., SECURITY DEFINER) can be inspected without body false positives.
  */
 function stripQuotedBodies(stmt) {
   let out = "";
   let i = 0;
   while (i < stmt.length) {
     const ch = stmt[i];
+    if (
+      (ch === "E" || ch === "e") &&
+      stmt[i + 1] === "'" &&
+      (i === 0 || !/[A-Za-z0-9_$]/.test(stmt[i - 1]))
+    ) {
+      out += "''";
+      i += 2;
+      while (i < stmt.length) {
+        if (stmt[i] === "\\") {
+          i += 2;
+        } else if (stmt[i] === "'" && stmt[i + 1] === "'") {
+          i += 2;
+        } else if (stmt[i] === "'") {
+          i++;
+          break;
+        } else {
+          i++;
+        }
+      }
+      continue;
+    }
     if (ch === "'") {
       out += "''";
       i++;
@@ -184,6 +242,58 @@ function stripQuotedBodies(stmt) {
         out += "''";
         const endIdx = stmt.indexOf(tag, i + tag.length);
         i = endIdx === -1 ? stmt.length : endIdx + tag.length;
+        continue;
+      }
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+/**
+ * Strips dollar-quoted and AS '...' routine bodies while preserving SET search_path = '...' values.
+ */
+function stripRoutineBodiesOnly(stmt) {
+  let out = "";
+  let i = 0;
+  while (i < stmt.length) {
+    const ch = stmt[i];
+    if (ch === "$") {
+      const tagMatch = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(stmt.slice(i));
+      if (tagMatch) {
+        const tag = tagMatch[0];
+        out += "''";
+        const endIdx = stmt.indexOf(tag, i + tag.length);
+        i = endIdx === -1 ? stmt.length : endIdx + tag.length;
+        continue;
+      }
+    }
+    if (
+      (ch === "A" || ch === "a") &&
+      (stmt[i + 1] === "S" || stmt[i + 1] === "s") &&
+      (i === 0 || !/[A-Za-z0-9_$]/.test(stmt[i - 1])) &&
+      i + 2 < stmt.length &&
+      /\s/.test(stmt[i + 2])
+    ) {
+      let j = i + 2;
+      while (j < stmt.length && /\s/.test(stmt[j])) j++;
+      const isEsc = (stmt[j] === "E" || stmt[j] === "e") && stmt[j + 1] === "'";
+      if (isEsc || stmt[j] === "'") {
+        out += stmt.slice(i, j) + "''";
+        i = isEsc ? j + 2 : j + 1;
+        while (i < stmt.length) {
+          if (isEsc && stmt[i] === "\\") {
+            i += 2;
+          } else if (stmt[i] === "'" && stmt[i + 1] === "'") {
+            i += 2;
+          } else if (stmt[i] === "'") {
+            i++;
+            break;
+          } else {
+            i++;
+          }
+        }
         continue;
       }
     }
@@ -241,31 +351,267 @@ function extractParenExpr(str, startAfterKeywordIdx) {
   return null;
 }
 
-function isTrivialTrueExpression(expr) {
-  if (!expr) return false;
-  let s = expr.trim();
-  // Strip redundant outer parentheses: ((true)) -> true
-  while (s.startsWith("(") && s.endsWith(")")) {
-    const inner = s.slice(1, -1).trim();
-    let depth = 0;
-    let balanced = true;
-    for (const c of inner) {
-      if (c === "(") depth++;
-      else if (c === ")") {
-        depth--;
-        if (depth < 0) {
-          balanced = false;
-          break;
-        }
+function buildMatchingCloseMap(str) {
+  const matchClose = new Int32Array(str.length).fill(-1);
+  const stack = [];
+  let inSingle = false;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === "'") {
+      if (inSingle && str[i + 1] === "'") {
+        i++;
+        continue;
+      }
+      inSingle = !inSingle;
+      continue;
+    }
+    if (inSingle) continue;
+    if (ch === "(") {
+      stack.push(i);
+    } else if (ch === ")") {
+      if (stack.length > 0) {
+        const openIdx = stack.pop();
+        matchClose[openIdx] = i;
       }
     }
-    if (balanced && depth === 0) {
-      s = inner;
+  }
+  return matchClose;
+}
+
+function stripOuterParensLinear(str) {
+  let left = 0;
+  let right = str.length - 1;
+  const matchClose = buildMatchingCloseMap(str);
+  while (left <= right) {
+    while (left <= right && /\s/.test(str[left])) left++;
+    while (right >= left && /\s/.test(str[right])) right--;
+    if (left < right && str[left] === "(" && matchClose[left] === right) {
+      left++;
+      right--;
     } else {
       break;
     }
   }
-  return /^(?:true|1\s*=\s*1)$/i.test(s);
+  return str.slice(left, right + 1);
+}
+
+function splitTopLevelOr(str) {
+  const parts = [];
+  let depth = 0;
+  let inSingle = false;
+  let start = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === "'") {
+      if (inSingle && str[i + 1] === "'") {
+        i++;
+        continue;
+      }
+      inSingle = !inSingle;
+      continue;
+    }
+    if (inSingle) continue;
+    if (ch === "(") {
+      depth++;
+      continue;
+    }
+    if (ch === ")" && depth > 0) {
+      depth--;
+      continue;
+    }
+    if (
+      depth === 0 &&
+      (ch === "O" || ch === "o") &&
+      (str[i + 1] === "R" || str[i + 1] === "r")
+    ) {
+      const prevOk = i === 0 || !/[A-Za-z0-9_$]/.test(str[i - 1]);
+      const nextOk = i + 2 >= str.length || !/[A-Za-z0-9_$]/.test(str[i + 2]);
+      if (prevOk && nextOk) {
+        parts.push(str.slice(start, i));
+        start = i + 2;
+        i++;
+      }
+    }
+  }
+  parts.push(str.slice(start));
+  return parts;
+}
+
+function isTrivialTrueExpression(expr, depth = 0) {
+  if (!expr || depth > 32) return false;
+  const s = stripOuterParensLinear(expr.trim());
+  if (!s) return false;
+
+  if (
+    /^(?:true|1\s*=\s*1|0\s*=\s*0|'t'\s*::\s*bool(?:ean)?|'true'\s*::\s*bool(?:ean)?)$/i.test(s)
+  ) {
+    return true;
+  }
+
+  const notMatch = /^NOT\b([\s\S]+)$/i.exec(s);
+  if (notMatch) {
+    const inner = stripOuterParensLinear(notMatch[1].trim());
+    if (
+      /^(?:false|0\s*=\s*1|1\s*=\s*0|'f'\s*::\s*bool(?:ean)?|'false'\s*::\s*bool(?:ean)?)$/i.test(
+        inner
+      )
+    ) {
+      return true;
+    }
+  }
+
+  const disjuncts = splitTopLevelOr(s);
+  if (disjuncts.length > 1) {
+    return disjuncts.some((part) => isTrivialTrueExpression(part, depth + 1));
+  }
+
+  return false;
+}
+
+const MULTI_WORD_SQL_TYPES = [
+  "character varying",
+  "timestamp with time zone",
+  "timestamp without time zone",
+  "time with time zone",
+  "time without time zone",
+  "double precision",
+  "bit varying"
+];
+
+const SQL_TYPE_ALIASES = new Map([
+  ["int", "integer"],
+  ["int4", "integer"],
+  ["int8", "bigint"],
+  ["int2", "smallint"],
+  ["bool", "boolean"],
+  ["varchar", "character varying"],
+  ["float8", "double precision"],
+  ["float4", "real"],
+  ["timestamptz", "timestamp with time zone"],
+  ["timetz", "time with time zone"]
+]);
+
+function splitTopLevelCommas(str) {
+  const parts = [];
+  let depth = 0;
+  let inSingle = false;
+  let start = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === "'") {
+      if (inSingle && str[i + 1] === "'") {
+        i++;
+        continue;
+      }
+      inSingle = !inSingle;
+      continue;
+    }
+    if (inSingle) continue;
+    if (ch === "(") depth++;
+    else if (ch === ")" && depth > 0) depth--;
+    else if (ch === "," && depth === 0) {
+      parts.push(str.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(str.slice(start));
+  return parts;
+}
+
+function stripDefaultValue(paramStr) {
+  let depth = 0;
+  let inSingle = false;
+  for (let i = 0; i < paramStr.length; i++) {
+    const ch = paramStr[i];
+    if (ch === "'") {
+      if (inSingle && paramStr[i + 1] === "'") {
+        i++;
+        continue;
+      }
+      inSingle = !inSingle;
+      continue;
+    }
+    if (inSingle) continue;
+    if (ch === "(") {
+      depth++;
+      continue;
+    }
+    if (ch === ")" && depth > 0) {
+      depth--;
+      continue;
+    }
+    if (depth === 0) {
+      if (ch === "=") {
+        return paramStr.slice(0, i);
+      }
+      if (
+        (i === 0 || /\s/.test(paramStr[i - 1])) &&
+        /^DEFAULT(?:\s|$)/i.test(paramStr.slice(i))
+      ) {
+        return paramStr.slice(0, i);
+      }
+    }
+  }
+  return paramStr;
+}
+
+function normalizeArgSignature(rawArgs) {
+  if (!rawArgs || !rawArgs.trim()) return "";
+  const rawParams = splitTopLevelCommas(rawArgs);
+  const normalizedTypes = [];
+
+  for (const rawParam of rawParams) {
+    let p = stripDefaultValue(rawParam)
+      .replace(/"/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    if (!p) continue;
+
+    if (/^out\s+/i.test(p)) continue;
+    p = p.replace(/^(?:in|inout|variadic)\s+/i, "").trim();
+    if (!p) continue;
+
+    p = p.replace(/\s*\.\s*/g, ".").replace(/\s*\(\s*/g, "(").replace(/\s*,\s*/g, ",").replace(/\s*\)\s*/g, ")").replace(/\s*\[\s*\]/g, "[]");
+
+    const startsWithMultiWord = MULTI_WORD_SQL_TYPES.some(
+      (mw) => p === mw || p.startsWith(`${mw}(`) || p.startsWith(`${mw}[]`)
+    );
+
+    if (!startsWithMultiWord) {
+      const spaceIdx = p.indexOf(" ");
+      if (spaceIdx !== -1) {
+        p = p.slice(spaceIdx + 1).trim();
+      }
+    }
+
+    const suffixMatch = /^([^([]+)(\([^)]*\))?(\[\])?$/.exec(p);
+    if (suffixMatch) {
+      const base = suffixMatch[1].trim();
+      const canonical = SQL_TYPE_ALIASES.get(base) || base;
+      p = `${canonical}${suffixMatch[2] || ""}${suffixMatch[3] || ""}`;
+    }
+
+    normalizedTypes.push(p);
+  }
+
+  return normalizedTypes.join(",");
+}
+
+function parseSearchPathClause(stmtForSearchPath) {
+  if (/\bRESET\s+search_path\b/i.test(stmtForSearchPath)) {
+    return "reset";
+  }
+  const setMatch =
+    /\bSET\s+search_path\s*(?:=|TO)\s*([^;]*?)(?=\s+(?:AS|LANGUAGE|SECURITY|VOLATILE|STABLE|IMMUTABLE|STRICT|CALLED|RETURNS|COST|ROWS|PARALLEL|SET|RESET|EXTERNAL)\b|$)/i.exec(
+      stmtForSearchPath
+    );
+  if (!setMatch) return null;
+  const val = setMatch[1].trim();
+  if (!val || /pg_temp|\$user/i.test(val)) {
+    return "unsafe";
+  }
+  return "safe";
 }
 
 const IDENT_PART = `(?:"[^"]+"|[A-Za-z_][A-Za-z0-9_$]*)`;
@@ -275,10 +621,7 @@ const CREATE_TABLE_RE = new RegExp(
   `^CREATE\\s+(?:(TEMP|TEMPORARY)\\s+)?(?:UNLOGGED\\s+)?TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?${QUALIFIED_IDENT}`,
   "i"
 );
-const DROP_TABLE_RE = new RegExp(
-  `^DROP\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?(.+?)(?:\\s+(?:CASCADE|RESTRICT))?$`,
-  "i"
-);
+const DROP_TABLE_RE = /^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([\s\S]+)$/i;
 const ALTER_TABLE_RE = new RegExp(
   `^ALTER\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?(?:ONLY\\s+)?${QUALIFIED_IDENT}\\s+([\\s\\S]+)$`,
   "i"
@@ -295,16 +638,16 @@ const DROP_POLICY_RE = new RegExp(
   `^DROP\\s+POLICY\\s+(?:IF\\s+EXISTS\\s+)?(${IDENT_PART})\\s+ON\\s+${QUALIFIED_IDENT}`,
   "i"
 );
-const CREATE_FUNCTION_RE = new RegExp(
-  `^CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+${QUALIFIED_IDENT}\\s*\\(`,
+const CREATE_ROUTINE_RE = new RegExp(
+  `^CREATE\\s+(?:OR\\s+REPLACE\\s+)?(FUNCTION|PROCEDURE)\\s+${QUALIFIED_IDENT}\\s*\\(`,
   "i"
 );
-const ALTER_FUNCTION_RE = new RegExp(
-  `^ALTER\\s+FUNCTION\\s+${QUALIFIED_IDENT}\\s*\\(`,
+const ALTER_ROUTINE_RE = new RegExp(
+  `^ALTER\\s+(FUNCTION|PROCEDURE)\\s+${QUALIFIED_IDENT}(?:\\s*\\(|\\s+)`,
   "i"
 );
-const DROP_FUNCTION_RE = new RegExp(
-  `^DROP\\s+FUNCTION\\s+(?:IF\\s+EXISTS\\s+)?${QUALIFIED_IDENT}`,
+const DROP_ROUTINE_RE = new RegExp(
+  `^DROP\\s+(FUNCTION|PROCEDURE)\\s+(?:IF\\s+EXISTS\\s+)?${QUALIFIED_IDENT}`,
   "i"
 );
 
@@ -389,7 +732,8 @@ export function analyzeSqlMigrations(sqlFiles) {
       // 2. DROP TABLE
       const dropTable = DROP_TABLE_RE.exec(sql);
       if (dropTable) {
-        const names = dropTable[1].split(",");
+        const rawList = dropTable[1].trim().replace(/\s+(?:CASCADE|RESTRICT)\s*$/i, "");
+        const names = rawList.split(",");
         for (const rawName of names) {
           const clean = rawName.trim().split(/\s+/)[0];
           if (!clean) continue;
@@ -412,8 +756,23 @@ export function analyzeSqlMigrations(sqlFiles) {
 
         const renameMatch = new RegExp(`^RENAME\\s+TO\\s+${QUALIFIED_IDENT}`, "i").exec(rest);
         if (renameMatch) {
-          const renamed = normalizeQualifiedName(renameMatch[1]);
+          const rawNew = renameMatch[1];
           const existing = tables.get(key);
+          let renamed;
+          if (!unquoteIdent(rawNew).includes(".")) {
+            const origSchemaKey = key.slice(0, key.indexOf("."));
+            const origDisplay = existing ? existing.display : display;
+            const origDisplaySchema = origDisplay.includes(".")
+              ? origDisplay.slice(0, origDisplay.indexOf("."))
+              : null;
+            const newTableName = unquoteIdent(rawNew).replace(/\s+/g, "");
+            renamed = {
+              key: `${origSchemaKey}.${newTableName.toLowerCase()}`,
+              display: origDisplaySchema ? `${origDisplaySchema}.${newTableName}` : newTableName
+            };
+          } else {
+            renamed = normalizeQualifiedName(rawNew);
+          }
           if (existing) {
             tables.delete(key);
             tables.set(renamed.key, { ...existing, key: renamed.key, display: renamed.display });
@@ -510,15 +869,22 @@ export function analyzeSqlMigrations(sqlFiles) {
         continue;
       }
 
-      // 7. CREATE [OR REPLACE] FUNCTION
-      const createFn = CREATE_FUNCTION_RE.exec(sql);
-      if (createFn) {
-        const { key, display } = normalizeQualifiedName(createFn[1]);
+      // 7. CREATE [OR REPLACE] FUNCTION / PROCEDURE
+      const createRoutine = CREATE_ROUTINE_RE.exec(sql);
+      if (createRoutine) {
+        const kind = createRoutine[1].toLowerCase();
+        const { key, display } = normalizeQualifiedName(createRoutine[2]);
+        const argsRaw = extractParenExpr(sql, createRoutine.index + createRoutine[0].length - 1);
+        const sig = normalizeArgSignature(argsRaw || "");
+        const rKey = `${kind}::${key}(${sig})`;
         const headerOnly = stripQuotedBodies(sql);
+        const searchPathHeader = stripRoutineBodiesOnly(sql);
         const securityDefiner = /\bSECURITY\s+DEFINER\b/i.test(headerOnly);
-        const hasSearchPath = /\bSET\s+search_path\b/i.test(headerOnly);
-        functions.set(key, {
-          key,
+        const searchPathState = parseSearchPathClause(searchPathHeader);
+        const hasSearchPath = searchPathState === "safe";
+        functions.set(rKey, {
+          key: rKey,
+          kind,
           display,
           file: file.path,
           line,
@@ -528,34 +894,64 @@ export function analyzeSqlMigrations(sqlFiles) {
         continue;
       }
 
-      // 8. ALTER FUNCTION
-      const alterFn = ALTER_FUNCTION_RE.exec(sql);
-      if (alterFn) {
-        const { key } = normalizeQualifiedName(alterFn[1]);
-        const existing = functions.get(key);
-        if (existing) {
-          const headerOnly = stripQuotedBodies(sql);
-          if (/\bSET\s+search_path\b/i.test(headerOnly)) {
-            existing.hasSearchPath = true;
-          } else if (/\bRESET\s+search_path\b/i.test(headerOnly)) {
-            existing.hasSearchPath = false;
-            existing.file = file.path;
-            existing.line = line;
+      // 8. ALTER FUNCTION / PROCEDURE
+      const alterRoutine = ALTER_ROUTINE_RE.exec(sql);
+      if (alterRoutine) {
+        const kind = alterRoutine[1].toLowerCase();
+        const { key } = normalizeQualifiedName(alterRoutine[2]);
+        const hasParens = alterRoutine[0].trimEnd().endsWith("(");
+        const targets = [];
+        if (hasParens) {
+          const argsRaw = extractParenExpr(sql, alterRoutine.index + alterRoutine[0].length - 1);
+          const sig = normalizeArgSignature(argsRaw || "");
+          const existing = functions.get(`${kind}::${key}(${sig})`);
+          if (existing) targets.push(existing);
+        } else {
+          const prefix = `${kind}::${key}(`;
+          for (const [k, v] of functions.entries()) {
+            if (k.startsWith(prefix)) targets.push(v);
           }
-          if (/\bSECURITY\s+DEFINER\b/i.test(headerOnly)) {
-            existing.securityDefiner = true;
-          } else if (/\bSECURITY\s+INVOKER\b/i.test(headerOnly)) {
-            existing.securityDefiner = false;
+        }
+        if (targets.length > 0) {
+          const headerOnly = stripQuotedBodies(sql);
+          const searchPathHeader = stripRoutineBodiesOnly(sql);
+          const searchPathState = parseSearchPathClause(searchPathHeader);
+          for (const existing of targets) {
+            if (searchPathState === "safe") {
+              existing.hasSearchPath = true;
+            } else if (searchPathState === "unsafe" || searchPathState === "reset") {
+              existing.hasSearchPath = false;
+              existing.file = file.path;
+              existing.line = line;
+            }
+            if (/\bSECURITY\s+DEFINER\b/i.test(headerOnly)) {
+              existing.securityDefiner = true;
+            } else if (/\bSECURITY\s+INVOKER\b/i.test(headerOnly)) {
+              existing.securityDefiner = false;
+            }
           }
         }
         continue;
       }
 
-      // 9. DROP FUNCTION
-      const dropFn = DROP_FUNCTION_RE.exec(sql);
-      if (dropFn) {
-        const { key } = normalizeQualifiedName(dropFn[1]);
-        functions.delete(key);
+      // 9. DROP FUNCTION / PROCEDURE
+      const dropRoutine = DROP_ROUTINE_RE.exec(sql);
+      if (dropRoutine) {
+        const kind = dropRoutine[1].toLowerCase();
+        const { key } = normalizeQualifiedName(dropRoutine[2]);
+        const afterName = sql.slice(dropRoutine.index + dropRoutine[0].length).trimStart();
+        if (afterName.startsWith("(")) {
+          const argsRaw = extractParenExpr(sql, dropRoutine.index + dropRoutine[0].length);
+          const sig = normalizeArgSignature(argsRaw || "");
+          functions.delete(`${kind}::${key}(${sig})`);
+        } else {
+          const prefix = `${kind}::${key}(`;
+          for (const k of [...functions.keys()]) {
+            if (k.startsWith(prefix)) {
+              functions.delete(k);
+            }
+          }
+        }
       }
     }
   }
@@ -609,15 +1005,18 @@ export function analyzeSqlMigrations(sqlFiles) {
 
   for (const fn of functions.values()) {
     if (fn.securityDefiner && !fn.hasSearchPath) {
+      const kindLabel = fn.kind === "procedure" ? "procedure" : "function";
+      const kindUpper = fn.kind === "procedure" ? "PROCEDURE" : "FUNCTION";
+      const kindCap = fn.kind === "procedure" ? "Procedure" : "Function";
       findings.push({
         ruleId: "sql/security-definer-search-path",
         category: "sql-rls",
         severity: "high",
         file: fn.file,
         line: fn.line,
-        title: `SECURITY DEFINER function "${fn.display}" lacks SET search_path`,
-        message: `Function "${fn.display}" runs with SECURITY DEFINER without a fixed search_path, risking search_path hijacking.`,
-        fix: `Add SET search_path = '' (or SET search_path = public) to the CREATE OR REPLACE FUNCTION "${fn.display}" definition.`
+        title: `SECURITY DEFINER ${kindLabel} "${fn.display}" lacks SET search_path`,
+        message: `${kindCap} "${fn.display}" runs with SECURITY DEFINER without a fixed search_path, risking search_path hijacking.`,
+        fix: `Add SET search_path = '' (or SET search_path = public) to the CREATE OR REPLACE ${kindUpper} "${fn.display}" definition.`
       });
     }
   }

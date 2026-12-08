@@ -13,7 +13,7 @@ function sanitizeHttpUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== "string") return DEFAULT_BOOKING_URL;
   try {
     const parsed = new URL(rawUrl.trim());
-    if (parsed.protocol === "https:" || parsed.protocol === "http:" || parsed.protocol === "mailto:") {
+    if (parsed.protocol === "https:" || parsed.protocol === "mailto:") {
       return parsed.toString();
     }
   } catch {

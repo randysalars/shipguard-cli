@@ -184,3 +184,102 @@ test("SECURITY DEFINER function without SET search_path is flagged; fixed by SET
   ]);
   assert.equal(fixedLater.length, 0);
 });
+
+test("preserves original schema on ALTER TABLE myschema.foo RENAME TO bar", () => {
+  const findings = analyzeSqlMigrations([
+    {
+      path: "001_init.sql",
+      content: `
+        CREATE TABLE myschema.foo (id int PRIMARY KEY);
+        ALTER TABLE myschema.foo RENAME TO bar;
+      `
+    }
+  ]);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].ruleId, "sql/missing-rls");
+  assert.match(findings[0].title, /myschema\.bar/);
+
+  const fixed = analyzeSqlMigrations([
+    {
+      path: "001_init.sql",
+      content: `
+        CREATE TABLE myschema.foo (id int PRIMARY KEY);
+        ALTER TABLE myschema.foo RENAME TO bar;
+        ALTER TABLE myschema.bar ENABLE ROW LEVEL SECURITY;
+      `
+    }
+  ]);
+  assert.equal(fixed.length, 0);
+});
+
+test("rejects unsafe SET search_path containing pg_temp or $user", () => {
+  const findings = analyzeSqlMigrations([
+    {
+      path: "001_unsafe_sp.sql",
+      content: `
+        CREATE FUNCTION public.fn_pgtemp() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$ BEGIN END; $$;
+        CREATE FUNCTION public.fn_dollar_user() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '$user', public AS $$ BEGIN END; $$;
+        CREATE FUNCTION public.fn_safe() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$ BEGIN END; $$;
+        CREATE FUNCTION public.fn_later_unsafe() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$ BEGIN END; $$;
+        ALTER FUNCTION public.fn_later_unsafe() SET search_path = public, pg_temp;
+      `
+    }
+  ]);
+  assert.equal(findings.length, 3);
+  assert.ok(findings.every((f) => f.ruleId === "sql/security-definer-search-path"));
+});
+
+test("tracks overloaded functions by signature and supports CREATE/ALTER/DROP PROCEDURE", () => {
+  const findings = analyzeSqlMigrations([
+    {
+      path: "001_overloads.sql",
+      content: `
+        CREATE FUNCTION public.do_work(x int) RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN END; $$;
+        CREATE FUNCTION public.do_work(x text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$ BEGIN END; $$;
+        CREATE PROCEDURE public.proc_bad() LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN END; $$;
+        CREATE PROCEDURE public.proc_fixed() LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN END; $$;
+        ALTER PROCEDURE public.proc_fixed() SET search_path = '';
+        CREATE PROCEDURE public.proc_dropped() LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN END; $$;
+        DROP PROCEDURE public.proc_dropped;
+      `
+    }
+  ]);
+
+  assert.equal(findings.length, 2);
+  assert.ok(findings.some((f) => f.title.includes('function "public.do_work"')));
+  assert.ok(findings.some((f) => f.title.includes('procedure "public.proc_bad"')));
+});
+
+test("handles PostgreSQL E'...' backslash escapes, trivial OR predicates, and deep paren nesting in linear time", () => {
+  const stmts = splitSqlStatements(`
+    SELECT E'it\\'s; not a split';
+    CREATE FUNCTION public.esc_fn() RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+    AS E'BEGIN PERFORM \\'SET search_path = public\\'; END;';
+  `);
+  assert.equal(stmts.length, 2);
+
+  const deepParens = `${"(".repeat(10000)}true${")".repeat(10000)}`;
+  const start = performance.now();
+  const findings = analyzeSqlMigrations([
+    {
+      path: "001_predicates.sql",
+      content: `
+        CREATE FUNCTION public.esc_fn() RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+        AS E'BEGIN PERFORM \\'SET search_path = public\\'; END;';
+        CREATE TABLE public.items (id int PRIMARY KEY, user_id uuid);
+        ALTER TABLE public.items ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY "p1" ON public.items FOR UPDATE USING (auth.uid() = user_id OR true);
+        CREATE POLICY "p2" ON public.items FOR INSERT WITH CHECK (0 = 0);
+        CREATE POLICY "p3" ON public.items FOR DELETE USING (NOT false);
+        CREATE POLICY "p4" ON public.items FOR UPDATE USING ('t'::boolean);
+        CREATE POLICY "p5" ON public.items FOR UPDATE USING (${deepParens});
+        CREATE POLICY "p_safe" ON public.items FOR UPDATE USING (auth.uid() = user_id AND true);
+      `
+    }
+  ]);
+  const elapsedMs = performance.now() - start;
+
+  assert.ok(elapsedMs < 300, `Expected linear runtime, took ${elapsedMs}ms`);
+  assert.equal(findings.filter((f) => f.ruleId === "sql/security-definer-search-path").length, 1);
+  assert.equal(findings.filter((f) => f.ruleId === "sql/permissive-write-policy").length, 5);
+});

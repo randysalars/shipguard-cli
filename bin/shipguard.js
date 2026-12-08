@@ -38,6 +38,7 @@ function parseCliArgs(argv) {
 
   let command = null;
   let targetDir = ".";
+  let hasTargetDir = false;
   let format = "terminal";
   let out = null;
   let checkRegistry = false;
@@ -101,14 +102,30 @@ function parseCliArgs(argv) {
     if (arg.startsWith("-")) {
       throw new Error(`Unknown option "${arg}". Run "shipguard --help" for usage.`);
     }
-    if (command === "scan" && targetDir === ".") {
+    if (command === "scan" && !hasTargetDir) {
       targetDir = arg;
+      hasTargetDir = true;
       continue;
     }
     if (command === null) {
       throw new Error(`Unknown command "${arg}". Expected "scan". Run "shipguard --help" for usage.`);
     }
     throw new Error(`Unexpected argument "${arg}".`);
+  }
+
+  if (bookingUrl !== null) {
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(bookingUrl.trim());
+    } catch {
+      throw new Error(`Invalid --booking-url "${bookingUrl}". Expected a valid https: or mailto: URL.`);
+    }
+    if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "mailto:") {
+      throw new Error(
+        `Invalid --booking-url "${bookingUrl}". Only https: and mailto: URLs are allowed.`
+      );
+    }
+    bookingUrl = parsedUrl.toString();
   }
 
   return {

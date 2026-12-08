@@ -15,6 +15,22 @@ const ANSI = {
   white: "\x1b[37m"
 };
 
+const ANSI_CSI_RE = /\x1b\[[0-?]*[ -/]*[@-~]/g;
+const ANSI_OSC_RE = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
+const CONTROL_CHARS_RE = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
+
+/**
+ * Strips ANSI escape sequences and C0/C1 control characters from untrusted strings.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function sanitizeTerminal(value) {
+  return String(value ?? "")
+    .replace(ANSI_OSC_RE, "")
+    .replace(ANSI_CSI_RE, "")
+    .replace(CONTROL_CHARS_RE, "");
+}
+
 /**
  * Formats a ShipGuard scan report for ANSI terminal output.
  * @param {object} report
@@ -44,12 +60,13 @@ export function formatTerminalReport(report, options = {}) {
       report.stats.registryChecked ? "[online: --check-registry]" : "[offline mode]"
     )}`
   );
-  lines.push(`${c(ANSI.dim, "Target:")} ${report.targetDir}`);
+  lines.push(`${c(ANSI.dim, "Target:")} ${sanitizeTerminal(report.targetDir)}`);
   lines.push(
     `${c(ANSI.dim, "Scanned:")} ${report.stats.filesScanned} file(s) (${report.stats.sqlFilesScanned} SQL) in ${report.stats.durationMs}ms`
   );
   if (report.stats.lockfiles.length > 0) {
-    lines.push(`${c(ANSI.dim, "Lockfile:")} ${report.stats.lockfiles.join(", ")}`);
+    const safeLockfiles = report.stats.lockfiles.map((l) => sanitizeTerminal(l));
+    lines.push(`${c(ANSI.dim, "Lockfile:")} ${safeLockfiles.join(", ")}`);
   }
   lines.push("");
 
@@ -94,10 +111,14 @@ export function formatTerminalReport(report, options = {}) {
 
     lines.push(c(ANSI.bold + sevColor, `[${sevLabel}] (${group.length})`));
     for (const item of group) {
-      const loc = item.line ? `${item.file}:${item.line}` : item.file;
-      lines.push(`  • ${c(ANSI.bold, item.title)} ${c(ANSI.dim, `(${loc})`)}`);
-      lines.push(`    ${item.message}`);
-      lines.push(`    ${c(ANSI.cyan, "Fix:")} ${item.fix}`);
+      const safeFile = sanitizeTerminal(item.file);
+      const safeTitle = sanitizeTerminal(item.title);
+      const safeMessage = sanitizeTerminal(item.message);
+      const safeFix = sanitizeTerminal(item.fix);
+      const loc = item.line ? `${safeFile}:${item.line}` : safeFile;
+      lines.push(`  • ${c(ANSI.bold, safeTitle)} ${c(ANSI.dim, `(${loc})`)}`);
+      lines.push(`    ${safeMessage}`);
+      lines.push(`    ${c(ANSI.cyan, "Fix:")} ${safeFix}`);
     }
     lines.push("");
   }

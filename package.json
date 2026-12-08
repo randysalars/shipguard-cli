@@ -10,7 +10,13 @@
   "files": [
     "bin",
     "src",
-    "web",
+    "web/index.html",
+    "web/app.js",
+    "web/_headers",
+    "web/favicon.ico",
+    "web/shipguard-og.png",
+    "web/privacy.html",
+    "web/terms.html",
     "README.md",
     "LICENSE"
   ],

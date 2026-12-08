@@ -6,7 +6,63 @@ const TEST_FILE_RE = /(?:^|\/)(?:test|tests|__tests__|fixtures)\/|(?:\.|\/)(?:te
 
 const STRIPE_IMPORT_RE = /(?:from\s+['"]stripe['"]|require\(\s*['"]stripe['"]\s*\))/;
 const LOCAL_IMPORT_RE =
-  /(?:import\s+[\s\S]*?\s+from\s+|import\s*\(\s*|require\s*\(\s*)['"](\.[^'"]+)['"]/g;
+  /(?:import\s+(?=\S)[^;'"]{1,300}\s+from\s+|import\s*\(\s*|require\s*\(\s*)['"](\.[^'"]+)['"]/g;
+
+/**
+ * Strips comments from JS/TS source while preserving string literals verbatim
+ * so import paths remain intact and commented-out imports are ignored.
+ */
+function stripCommentsOnly(code) {
+  let out = "";
+  let i = 0;
+  const len = code.length;
+  while (i < len) {
+    const ch = code[i];
+    const next = code[i + 1];
+
+    // Single-line comment
+    if (ch === "/" && next === "/") {
+      i += 2;
+      while (i < len && code[i] !== "\n") i++;
+      continue;
+    }
+    // Block comment
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < len && !(code[i] === "*" && code[i + 1] === "/")) {
+        if (code[i] === "\n") out += "\n";
+        i++;
+      }
+      i += 2;
+      continue;
+    }
+    // Preserve string / template literals verbatim
+    if (ch === "'" || ch === '"' || ch === "`") {
+      const quote = ch;
+      out += ch;
+      i++;
+      while (i < len) {
+        if (code[i] === "\\") {
+          out += code[i];
+          if (i + 1 < len) out += code[i + 1];
+          i += 2;
+          continue;
+        }
+        out += code[i];
+        if (code[i] === quote) {
+          i++;
+          break;
+        }
+        i++;
+      }
+      continue;
+    }
+
+    out += ch;
+    i++;
+  }
+  return out;
+}
 
 /**
  * Strips comments and string literals from JS/TS source so diagnostic strings
@@ -83,17 +139,31 @@ function resolveHelperContent(importerRelPath, specifier, fileMap, targetDir) {
     `${baseCandidate}/index.mjs`
   ];
 
+  let realRoot = null;
+  if (targetDir) {
+    try {
+      realRoot = fs.realpathSync(targetDir);
+    } catch {
+      realRoot = null;
+    }
+  }
+
   for (const candidate of candidates) {
     if (fileMap.has(candidate)) {
       return fileMap.get(candidate);
     }
-    if (targetDir) {
+    if (targetDir && realRoot) {
       const abs = path.resolve(targetDir, candidate);
-      if (abs.startsWith(path.resolve(targetDir) + path.sep) && fs.existsSync(abs)) {
+      const rel = path.relative(path.resolve(targetDir), abs);
+      if (rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel)) {
         try {
-          const stat = fs.statSync(abs);
-          if (stat.isFile() && stat.size <= 1024 * 1024) {
-            return fs.readFileSync(abs, "utf8");
+          const lstat = fs.lstatSync(abs);
+          if (!lstat.isSymbolicLink() && lstat.isFile() && lstat.size <= 1024 * 1024) {
+            const realAbs = fs.realpathSync(abs);
+            const realRel = path.relative(realRoot, realAbs);
+            if (realRel !== "" && !realRel.startsWith("..") && !path.isAbsolute(realRel)) {
+              return fs.readFileSync(realAbs, "utf8");
+            }
           }
         } catch {
           // Ignore unreadable helper
@@ -148,9 +218,10 @@ export function checkStripeWebhooks(files, targetDir) {
     let verifiedInHelper = false;
 
     if (!verifiedInFile) {
+      const commentsStripped = stripCommentsOnly(file.content);
       LOCAL_IMPORT_RE.lastIndex = 0;
       let match;
-      while ((match = LOCAL_IMPORT_RE.exec(file.content)) !== null) {
+      while ((match = LOCAL_IMPORT_RE.exec(commentsStripped)) !== null) {
         const helperContent = resolveHelperContent(file.path, match[1], fileMap, targetDir);
         if (helperContent && hasConstructEvent(stripCommentsAndStrings(helperContent))) {
           verifiedInHelper = true;

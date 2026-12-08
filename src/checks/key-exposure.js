@@ -26,7 +26,11 @@ const AWS_KEY_ID_RE = new RegExp(
   "g"
 );
 const GITHUB_TOKEN_RE = new RegExp(
-  "\\b(?:" + "gh" + "p_[A-Za-z0-9]{30,}|" + "github" + "_pat_[A-Za-z0-9_]{30,})\\b",
+  "\\b(?:(?:" +
+    ["gh" + "p", "gh" + "o", "gh" + "u", "gh" + "s", "gh" + "r"].join("|") +
+    ")_[A-Za-z0-9]{30,}|" +
+    "github" +
+    "_pat_[A-Za-z0-9_]{30,})\\b",
   "g"
 );
 const PRIVATE_KEY_RE = new RegExp(
@@ -35,13 +39,16 @@ const PRIVATE_KEY_RE = new RegExp(
 
 const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
 
-const CLIENT_EXPOSED_NAME =
-  "(?:NEXT_PUBLIC|VITE|EXPO_PUBLIC)_[A-Z0-9_]*(?:SECRET|SERVICE_ROLE|PRIVATE_KEY|WEBHOOK_SECRET|DATABASE_URL)[A-Z0-9_]*";
+const CLIENT_EXPOSED_NAME = "(?:NEXT_PUBLIC|VITE|EXPO_PUBLIC)_[A-Z0-9_]+";
+const CLIENT_EXPOSED_IDENT_RE = new RegExp(`\\b(${CLIENT_EXPOSED_NAME})\\b`, "g");
+const SENSITIVE_KEYWORD_RE = /(?:SECRET|SERVICE_ROLE|PRIVATE_KEY|WEBHOOK_SECRET|DATABASE_URL)/i;
 const CLIENT_EXPOSED_ENV_RE = new RegExp(`^\\s*(?:export\\s+)?(${CLIENT_EXPOSED_NAME})\\s*=`, "i");
 const CLIENT_EXPOSED_CODE_RE = new RegExp(
-  `(?:process\\.env\\.|import\\.meta\\.env\\.|Deno\\.env\\.get\\(\\s*['"]|env\\.)(${CLIENT_EXPOSED_NAME})\\b`,
+  `(?:(?:process\\.env|import\\.meta\\.env|Deno\\.env|env)\\s*(?:\\.\\s*|\\[\\s*['"\`])|Deno\\.env\\.get\\(\\s*['"\`])(${CLIENT_EXPOSED_NAME})\\b`,
   "g"
 );
+const CLIENT_EXPOSED_DESTRUCTURE_RE =
+  /(?:const|let|var)\s*\{([^}]{1,500})\}\s*=\s*(?:process\.env|import\.meta\.env|Deno\.env|env)\b/g;
 
 const SUPABASE_ROLE_ASSIGN_RE =
   /\bSUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*['"]?([^\s'"`#,;]{16,})['"]?/i;
@@ -49,12 +56,12 @@ const STRIPE_SECRET_ASSIGN_RE =
   /\bSTRIPE_SECRET_KEY\s*[:=]\s*['"]?([^\s'"`#,;]{16,})['"]?/i;
 const AWS_SECRET_ASSIGN_RE =
   /\bAWS_SECRET_ACCESS_KEY\s*[:=]\s*['"]?([A-Za-z0-9/+=]{30,})['"]?/i;
-const DATABASE_URL_ASSIGN_RE =
-  /\b(?:DATABASE_URL|POSTGRES_URL|POSTGRES_PRISMA_URL)\s*[:=]\s*['"]?(postgres(?:ql)?:\/\/([^:\s'"`]+):([^@\s'"`]+)@([^/\s'"`:]+))/i;
+const POSTGRES_URL_RE =
+  /postgres(?:ql)?:\/\/([^:\s'"`/]+):([^\s'"`]+)@([^/\s'"`:?@]+)/gi;
 
 function maskSecret(value) {
-  if (!value || value.length <= 10) return "***REDACTED***";
-  return `${value.slice(0, 6)}...${value.slice(-4)}`;
+  if (!value || value.length < 20) return "***REDACTED***";
+  return `${value.slice(0, 4)}***`;
 }
 
 function isPlaceholder(value) {
@@ -109,44 +116,60 @@ export function scanSecretsInFile(relPath, content) {
     const line = lines[i];
     const trimmed = line.trim();
 
-    if (isCommentLine(trimmed, isEnvFile)) continue;
+    if (!trimmed) continue;
+    const commentOnly = isCommentLine(trimmed, isEnvFile);
 
     let lineHasCriticalJwtOrStripe = false;
 
-    // 1. Dangerous client-exposed env vars (NEXT_PUBLIC_, VITE_, EXPO_PUBLIC_)
-    if (isEnvFile) {
-      const envMatch = CLIENT_EXPOSED_ENV_RE.exec(line);
-      if (envMatch) {
-        const varName = envMatch[1];
-        findings.push({
-          ruleId: "secret/client-exposed-env",
-          category: "secrets",
-          severity: "critical",
-          file: relPath,
-          line: lineNum,
-          title: `Client-exposed sensitive env variable: ${varName}`,
-          message: `Environment variable "${varName}" uses a public browser prefix while naming a server-only secret.`,
-          fix: `Rename "${varName}" to remove the public prefix (NEXT_PUBLIC_/VITE_/EXPO_PUBLIC_) and access it only in server-side routes or Edge Functions.`
-        });
-      }
-    } else {
-      CLIENT_EXPOSED_CODE_RE.lastIndex = 0;
-      let codeMatch;
-      const seenVars = new Set();
-      while ((codeMatch = CLIENT_EXPOSED_CODE_RE.exec(line)) !== null) {
-        const varName = codeMatch[1];
-        if (seenVars.has(varName)) continue;
-        seenVars.add(varName);
-        findings.push({
-          ruleId: "secret/client-exposed-env",
-          category: "secrets",
-          severity: "critical",
-          file: relPath,
-          line: lineNum,
-          title: `Client-exposed sensitive env reference: ${varName}`,
-          message: `Code references "${varName}", which bundles server-grade credentials into client JavaScript.`,
-          fix: `Move this logic to a server-only API route or Server Action and rename "${varName}" without the public prefix.`
-        });
+    // 1. Dangerous client-exposed env vars (NEXT_PUBLIC_, VITE_, EXPO_PUBLIC_) — non-comment lines only
+    if (!commentOnly) {
+      if (isEnvFile) {
+        const envMatch = CLIENT_EXPOSED_ENV_RE.exec(line);
+        if (envMatch && SENSITIVE_KEYWORD_RE.test(envMatch[1])) {
+          const varName = envMatch[1];
+          findings.push({
+            ruleId: "secret/client-exposed-env",
+            category: "secrets",
+            severity: "critical",
+            file: relPath,
+            line: lineNum,
+            title: `Client-exposed sensitive env variable: ${varName}`,
+            message: `Environment variable "${varName}" uses a public browser prefix while naming a server-only secret.`,
+            fix: `Rename "${varName}" to remove the public prefix (NEXT_PUBLIC_/VITE_/EXPO_PUBLIC_) and access it only in server-side routes or Edge Functions.`
+          });
+        }
+      } else {
+        const seenVars = new Set();
+        const pushCodeEnvFinding = (varName) => {
+          if (!SENSITIVE_KEYWORD_RE.test(varName) || seenVars.has(varName)) return;
+          seenVars.add(varName);
+          findings.push({
+            ruleId: "secret/client-exposed-env",
+            category: "secrets",
+            severity: "critical",
+            file: relPath,
+            line: lineNum,
+            title: `Client-exposed sensitive env reference: ${varName}`,
+            message: `Code references "${varName}", which bundles server-grade credentials into client JavaScript.`,
+            fix: `Move this logic to a server-only API route or Server Action and rename "${varName}" without the public prefix.`
+          });
+        };
+
+        CLIENT_EXPOSED_CODE_RE.lastIndex = 0;
+        let codeMatch;
+        while ((codeMatch = CLIENT_EXPOSED_CODE_RE.exec(line)) !== null) {
+          pushCodeEnvFinding(codeMatch[1]);
+        }
+
+        CLIENT_EXPOSED_DESTRUCTURE_RE.lastIndex = 0;
+        let destMatch;
+        while ((destMatch = CLIENT_EXPOSED_DESTRUCTURE_RE.exec(line)) !== null) {
+          CLIENT_EXPOSED_IDENT_RE.lastIndex = 0;
+          let identMatch;
+          while ((identMatch = CLIENT_EXPOSED_IDENT_RE.exec(destMatch[1])) !== null) {
+            pushCodeEnvFinding(identMatch[1]);
+          }
+        }
       }
     }
 
@@ -248,7 +271,9 @@ export function scanSecretsInFile(relPath, content) {
       }
     }
 
-    // 8. Named secret assignments (skipping placeholders and .env.example templates)
+    // 8. Named secret assignments and standalone remote Postgres URLs (non-comment lines only)
+    if (commentOnly) continue;
+
     if (!lineHasCriticalJwtOrStripe) {
       const supaAssign = SUPABASE_ROLE_ASSIGN_RE.exec(line);
       if (supaAssign && !isPlaceholder(supaAssign[1])) {
@@ -300,24 +325,30 @@ export function scanSecretsInFile(relPath, content) {
       });
     }
 
-    const dbAssign = DATABASE_URL_ASSIGN_RE.exec(line);
-    if (dbAssign && !isExampleEnv) {
-      const password = dbAssign[3];
-      const host = dbAssign[4].toLowerCase();
-      const isLocalHost = host === "localhost" || host === "127.0.0.1" || host === "db" || host === "postgres";
-      const isDummyPassword =
-        isPlaceholder(password) || /^(?:postgres|password|pass|admin|secret|root)$/i.test(password);
-      if (!isLocalHost && !isDummyPassword) {
-        findings.push({
-          ruleId: "secret/database-url-credentials",
-          category: "secrets",
-          severity: "high",
-          file: relPath,
-          line: lineNum,
-          title: "Hardcoded remote database URL with credentials",
-          message: `Detected connection string with embedded credentials for host "${host}".`,
-          fix: "Remove the hardcoded connection string, rotate the database password, and inject DATABASE_URL at deploy time."
-        });
+    if (!isExampleEnv) {
+      POSTGRES_URL_RE.lastIndex = 0;
+      let dbMatch;
+      while ((dbMatch = POSTGRES_URL_RE.exec(line)) !== null) {
+        const password = dbMatch[2];
+        const host = dbMatch[3].toLowerCase();
+        const isLocalHost =
+          host === "localhost" || host === "127.0.0.1" || host === "db" || host === "postgres";
+        const isDummyPassword =
+          isPlaceholder(password) ||
+          /^(?:postgres|password|pass|admin|secret|root)$/i.test(password);
+        if (!isLocalHost && !isDummyPassword) {
+          findings.push({
+            ruleId: "secret/database-url-credentials",
+            category: "secrets",
+            severity: "high",
+            file: relPath,
+            line: lineNum,
+            title: "Hardcoded remote database URL with credentials",
+            message: `Detected connection string with embedded credentials for host "${host}".`,
+            fix: "Remove the hardcoded connection string, rotate the database password, and inject DATABASE_URL at deploy time."
+          });
+          break;
+        }
       }
     }
   }

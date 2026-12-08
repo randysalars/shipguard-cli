@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { checkStripeWebhooks } from "../src/checks/stripe-webhooks.js";
 
 test("raw request.text() + constructEvent passes cleanly", () => {
@@ -86,4 +89,82 @@ test("missing constructEvent without json() emits medium warning", () => {
   assert.equal(findings.length, 1);
   assert.equal(findings[0].severity, "medium");
   assert.equal(findings[0].ruleId, "stripe/webhook-missing-construct-event");
+});
+
+test("rejects symlinked helper files in resolveHelperContent", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shipguard-stripe-sym-"));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "shipguard-stripe-out-"));
+  try {
+    const webhookDir = path.join(dir, "app", "api", "webhook");
+    fs.mkdirSync(webhookDir, { recursive: true });
+
+    const outsideVerify = path.join(outside, "verify.ts");
+    fs.writeFileSync(
+      outsideVerify,
+      `
+        import Stripe from "stripe";
+        export function verify(b: string, s: string) {
+          return new Stripe("k").webhooks.constructEvent(b, s, "w");
+        }
+      `
+    );
+
+    const symlinkVerify = path.join(webhookDir, "verify.ts");
+    fs.symlinkSync(outsideVerify, symlinkVerify);
+
+    const routeContent = `
+      import Stripe from "stripe";
+      import { verify } from "./verify";
+      export async function POST(request: Request) {
+        const raw = await request.text();
+        return Response.json({ ok: Boolean(verify(raw, "")) });
+      }
+    `;
+
+    const findings = checkStripeWebhooks(
+      [{ path: "app/api/webhook/route.ts", content: routeContent }],
+      dir
+    );
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0].ruleId, "stripe/webhook-missing-construct-event");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test("commented-out local import does not suppress missing constructEvent warning and runs linearly", () => {
+  const findings = checkStripeWebhooks([
+    {
+      path: "app/api/stripe/webhook/route.ts",
+      content: `
+        // import { verifyStripeEvent } from "./verify";
+        /* import { verifyStripeEvent } from "./verify"; */
+        import Stripe from "stripe";
+        export async function POST(request: Request) {
+          const rawBody = await request.text();
+          return Response.json({ len: rawBody.length });
+        }
+      `
+    },
+    {
+      path: "app/api/stripe/webhook/verify.ts",
+      content: `
+        import Stripe from "stripe";
+        export function verifyStripeEvent(body: string, sig: string) {
+          return new Stripe("k").webhooks.constructEvent(body, sig, "w");
+        }
+      `
+    }
+  ]);
+
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].ruleId, "stripe/webhook-missing-construct-event");
+
+  // ReDoS linear timing check
+  const adversarial = `import Stripe from "stripe";\nexport async function POST(request: Request) {\n  const raw = await request.text();\n${"import x ".repeat(2000)}\n}`;
+  const start = performance.now();
+  checkStripeWebhooks([{ path: "app/api/webhook/route.ts", content: adversarial }]);
+  const elapsedMs = performance.now() - start;
+  assert.ok(elapsedMs < 200, `Expected linear runtime, took ${elapsedMs}ms`);
 });

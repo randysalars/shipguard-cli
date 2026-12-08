@@ -14,13 +14,36 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = path.resolve(__dirname, "..", "web");
 
-const PLAYWRIGHT_CANDIDATES = [
-  "playwright",
-  "/home/rsalars/.local/share/mise/installs/playwright/1.65.1/node_modules/playwright/index.mjs"
-];
+function buildPlaywrightCandidates() {
+  const candidates = [process.env.PLAYWRIGHT_PATH, "playwright"].filter(Boolean);
+  if (process.env.HOME) {
+    const misePlaywrightDir = path.join(
+      process.env.HOME,
+      ".local",
+      "share",
+      "mise",
+      "installs",
+      "playwright"
+    );
+    if (fs.existsSync(misePlaywrightDir)) {
+      try {
+        const versions = fs.readdirSync(misePlaywrightDir).sort().reverse();
+        for (const ver of versions) {
+          const entry = path.join(misePlaywrightDir, ver, "node_modules", "playwright", "index.mjs");
+          if (fs.existsSync(entry)) candidates.push(entry);
+        }
+      } catch {
+        // ignore unreadable mise directory
+      }
+    }
+  }
+  return candidates;
+}
 
 const PUBLIC_ROUTES = [
   "/",
+  "/privacy",
+  "/terms",
   "/seatguard",
   "/seatguard-privacy",
   "/seatguard-terms",
@@ -41,7 +64,7 @@ const VIEWPORTS = [
 ];
 
 async function loadChromium() {
-  for (const spec of PLAYWRIGHT_CANDIDATES) {
+  for (const spec of buildPlaywrightCandidates()) {
     try {
       const mod = await import(spec);
       if (mod?.chromium) return mod.chromium;
@@ -68,18 +91,25 @@ function startLocalStaticServer() {
     ];
     for (const filePath of candidates) {
       const resolved = path.resolve(filePath);
-      if (!resolved.startsWith(WEB_DIR) || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+      if (
+        !resolved.startsWith(WEB_DIR + path.sep) ||
+        !fs.existsSync(resolved) ||
+        fs.lstatSync(resolved).isSymbolicLink() ||
+        fs.statSync(resolved).isDirectory()
+      ) {
         continue;
       }
-      const ext = path.extname(resolved);
-      const mime =
-        ext === ".html"
-          ? "text/html; charset=utf-8"
-          : ext === ".svg"
-            ? "image/svg+xml"
-            : ext === ".xml"
-              ? "application/xml"
-              : "text/plain; charset=utf-8";
+      const ext = path.extname(resolved).toLowerCase();
+      const mimeTypes = {
+        ".html": "text/html; charset=utf-8",
+        ".js": "application/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".ico": "image/x-icon",
+        ".png": "image/png",
+        ".svg": "image/svg+xml",
+        ".xml": "application/xml"
+      };
+      const mime = mimeTypes[ext] || "text/plain; charset=utf-8";
       res.writeHead(200, { "Content-Type": mime });
       res.end(fs.readFileSync(resolved));
       return;
@@ -104,7 +134,11 @@ async function runAudit() {
   const baseUrl = liveUrl ? liveUrl.replace(/\/$/, "") : (localServer = await startLocalStaticServer()).baseUrl;
 
   const chromium = await loadChromium();
-  const launchOpts = { headless: true, args: ["--no-sandbox", "--disable-gpu"] };
+  const launchArgs = ["--disable-gpu"];
+  if (process.env.CI === "true" || process.env.PLAYWRIGHT_NO_SANDBOX === "1") {
+    launchArgs.unshift("--no-sandbox");
+  }
+  const launchOpts = { headless: true, args: launchArgs };
   if (fs.existsSync("/usr/bin/chromium")) {
     launchOpts.executablePath = "/usr/bin/chromium";
   }

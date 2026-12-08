@@ -13,7 +13,7 @@
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
   <rect x="48" y="48" width="1104" height="534" rx="24" fill="#111827" stroke="#334155" stroke-width="2"/>
-  <rect x="96" y="102" width="380" height="40" rx="20" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/>
+  <rect x="96" y="102" width="464" height="40" rx="20" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/>
   <text x="122" y="128" fill="#86efac" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">RUNS ON ATLASSIAN FORGE · ZERO EGRESS</text>
   <text x="96" y="232" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="60" font-weight="800">Forge Guard Suite</text>
   <text x="96" y="294" fill="#cbd5e1" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="500">Zero-Egress Governance Apps for Jira &amp; Confluence Cloud</text>
