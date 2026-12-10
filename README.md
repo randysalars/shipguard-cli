@@ -113,6 +113,10 @@ Cloudflare Workers Static Assets serves [`web/_headers`](web/_headers) with:
 
 Because `connect-src 'none'` and `form-action 'none'` are enforced by the browser engine itself, the page cannot send `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, or form POST requests anywhere on the network. Markdown exports (`shipguard-scorecard.md`) and PDF prints happen strictly offline in browser memory.
 
+## Remediation & Sprint Guide
+
+See [`docs/hardening-sprint-guide.md`](docs/hardening-sprint-guide.md) for module-by-module remediation steps and fixed-scope PR hardening sprint boundaries.
+
 ## License
 
 MIT
