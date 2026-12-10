@@ -9,7 +9,7 @@ This guide maps `shipguard scan` findings to practical remediation steps and opt
 | Check Module | Target Surface | Typical Remediation |
 |---|---|---|
 | `src/checks/key-exposure.js` | Hardcoded keys, JWTs, `NEXT_PUBLIC_` / `VITE_` / `EXPO_PUBLIC_` secrets | Rotate exposed credentials, move server keys out of client bundles, keep `.env.example` placeholders cleanly sanitized. |
-| `src/checks/sql-rls.js` | Chronological `.sql` migrations missing RLS, permissive writes, unsafe `SECURITY DEFINER` | Add `ENABLE ROW LEVEL SECURITY`, scope `INSERT`/`UPDATE`/`DELETE` `USING` and `WITH CHECK` clauses, and lock `SET search_path = public, pg_temp`. |
+| `src/checks/sql-rls.js` | Chronological `.sql` migrations missing RLS, permissive writes, unsafe `SECURITY DEFINER` | Add `ENABLE ROW LEVEL SECURITY`, scope `INSERT`/`UPDATE`/`DELETE` `USING` and `WITH CHECK` clauses, and lock `SET search_path = ''` or `SET search_path = public` (never include `pg_temp` or `$user`). |
 | `src/checks/stripe-webhooks.js` | Stripe webhook handlers parsing JSON before `constructEvent` | Read raw request bytes (`await req.text()`), verify signatures with `stripe.webhooks.constructEvent`, and keep handler writes idempotent. |
 | `src/checks/jsx-static.js` | JSX/TSX/HTML `<img>` tags missing `alt`, `width`, or `height` | Add descriptive `alt` text (`alt=""` for decorative art) and explicit dimensions to reduce CLS regressions. |
 | `src/checks/registry.js` | Opt-in `--check-registry` lockfile & npm metadata audit | Replace `404` or brand-new (`< 14` days) package names and commit a deterministic lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, or `bun.lock`). |
