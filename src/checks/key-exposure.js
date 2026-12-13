@@ -138,10 +138,19 @@ export function scanSecretsInFile(relPath, content) {
             fix: `Rename "${varName}" to remove the public prefix (NEXT_PUBLIC_/VITE_/EXPO_PUBLIC_) and access it only in server-side routes or Edge Functions.`
           });
         }
-      } else {
-        const seenVars = new Set();
+      } else if (
+        line.includes("NEXT_PUBLIC_") ||
+        line.includes("VITE_") ||
+        line.includes("EXPO_PUBLIC_")
+      ) {
+        let seenVars = null;
         const pushCodeEnvFinding = (varName) => {
-          if (!SENSITIVE_KEYWORD_RE.test(varName) || seenVars.has(varName)) return;
+          if (!SENSITIVE_KEYWORD_RE.test(varName)) return;
+          if (!seenVars) {
+            seenVars = new Set();
+          } else if (seenVars.has(varName)) {
+            return;
+          }
           seenVars.add(varName);
           findings.push({
             ruleId: "secret/client-exposed-env",

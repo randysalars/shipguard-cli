@@ -177,6 +177,7 @@ function findImgTags(text) {
  */
 export function scanJsxStaticInFile(relPath, content) {
   if (!JSX_HTML_RE.test(relPath)) return [];
+  if (!/<img[\s/>]/i.test(content)) return [];
 
   const isHtml = /\.html?$/i.test(relPath);
   const masked = maskHtmlNonMarkup(content, isHtml);

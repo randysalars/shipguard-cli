@@ -205,14 +205,22 @@ function isStripeWebhookFile(relPath, content, codeStripped) {
  */
 export function checkStripeWebhooks(files, targetDir) {
   const findings = [];
-  const fileMap = new Map();
-  for (const f of files) {
-    fileMap.set(f.path.replace(/\\/g, "/"), f.content);
-  }
+  let fileMap = null;
 
   for (const file of files) {
+    if (!JS_TS_RE.test(file.path) || TEST_FILE_RE.test(file.path) || !/\bstripe\b/i.test(file.content)) {
+      continue;
+    }
+
     const codeStripped = stripCommentsAndStrings(file.content);
     if (!isStripeWebhookFile(file.path, file.content, codeStripped)) continue;
+
+    if (!fileMap) {
+      fileMap = new Map();
+      for (const f of files) {
+        fileMap.set(f.path.replace(/\\/g, "/"), f.content);
+      }
+    }
 
     let verifiedInFile = hasConstructEvent(codeStripped);
     let verifiedInHelper = false;
