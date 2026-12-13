@@ -36,5 +36,9 @@
     "nextjs",
     "cli",
     "offline"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/randysalars/shipguard-cli.git"
+  }
 }
